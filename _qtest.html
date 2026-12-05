@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>QR self test</title></head>
+<body>
+<pre id="out">running...</pre>
+<script src="qrcode.min.js"></script>
+<script src="qr-core.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+(function () {
+  var d = { n: '김피클', t: '01012345678', o: '피클상회', ti: '대표', m: '주문은 문자로 부탁드려요', a: '1002-345-678901' };
+  var vc = Core.buildVCard(d);
+  var out = document.getElementById('out');
+
+  function decodeImage(img) {
+    var c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    var x = c.getContext('2d');
+    x.drawImage(img, 0, 0);
+    var res = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+    return res ? res.data : null;
+  }
+
+  function load(src) {
+    return new Promise(function (res, rej) {
+      var im = new Image();
+      im.onload = function () { res(im); };
+      im.onerror = rej;
+      im.src = src;
+    });
+  }
+
+  (async function () {
+    var lines = [];
+    var pageUrl = await QRCode.toDataURL(vc, { errorCorrectionLevel: 'M', margin: 4, width: 520 });
+    var r1 = decodeImage(await load(pageUrl));
+    lines.push('PAGE_QR_MATCH=' + (r1 === vc) + ' (' + (r1 ? r1.length : 0) + ' chars)');
+
+    var blob = await Core.renderCard(d);
+    var r2 = decodeImage(await load(URL.createObjectURL(blob)));
+    lines.push('CARD_QR_MATCH=' + (r2 === vc) + ' (' + (r2 ? r2.length : 0) + ' chars)');
+    lines.push('CARD_SIZE=' + (blob ? blob.size : 0));
+
+    // v1 legacy payload round trip
+    var p1 = '1.' + Core.b64uEncode('김피클') + '.01012345678';
+    var d1 = Core.decodePayload(p1);
+    lines.push('V1_SHORT=' + (d1 && d1.n === '김피클' && d1.t === '01012345678'));
+    var p1l = '1.' + Core.b64uEncode(vc) + '.' + Core.b64uEncode('김피클') + '.' + Core.b64uEncode('01012345678');
+    var d2 = Core.decodePayload(p1l);
+    lines.push('V1_LONG=' + (d2 && d2.n === '김피클' && d2.t === '01012345678' && d2.vcard === vc));
+    var p2 = Core.encodePayload(d);
+    var d3 = Core.decodePayload(p2);
+    lines.push('V2_ROUNDTRIP=' + (d3 && d3.n === d.n && d3.o === d.o && d3.ti === d.ti && d3.m === d.m && d3.a === d.a));
+
+    out.textContent = lines.join('\n');
+    document.title = 'DONE ' + lines.join(' | ');
+  })().catch(function (e) { out.textContent = 'ERR ' + e.message; document.title = 'ERR ' + e.message; });
+})();
+</script>
+</body></html>
