@@ -172,8 +172,8 @@
         <label for="org">회사 / 소속</label>
         <input id="org" placeholder="예: 피클상회" maxlength="40" autocomplete="organization">
 
-        <label for="title">직함</label>
-        <input id="title" placeholder="예: 대표" maxlength="30" autocomplete="organization-title">
+        <label for="role">직함</label>
+        <input id="role" placeholder="예: 대표" maxlength="30" autocomplete="organization-title">
 
         <label for="memo">한 줄 메모</label>
         <input id="memo" placeholder="예: 주문은 문자로 부탁드려요" maxlength="60">
@@ -246,7 +246,7 @@ function readForm() {
     n: $('name').value.trim(),
     t: $('phone').value.trim(),
     o: $('org').value.trim(),
-    ti: $('title').value.trim(),
+    ti: $('role').value.trim(),
     m: $('memo').value.trim(),
     a: $('acct').value.trim()
   };
@@ -256,7 +256,7 @@ function fillForm(d) {
   $('name').value = d.n || '';
   $('phone').value = Core.formatPhone(d.t || '');
   $('org').value = d.o || '';
-  $('title').value = d.ti || '';
+  $('role').value = d.ti || '';
   $('memo').value = d.m || '';
   $('acct').value = d.a || '';
   if (d.o || d.ti || d.m || d.a) openMore(true);
