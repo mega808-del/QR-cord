@@ -20,6 +20,7 @@
     }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
   body {
     margin: 0; padding: 22px 16px 40px; background: var(--bg); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic",
@@ -194,8 +195,8 @@ async function init() {
     dataUrl = await QRCode.toDataURL(vcardText, { errorCorrectionLevel: 'M', margin: 4, width: 520 });
   } catch (e) { showInvalid(); return; }
 
-  $('h1').textContent = '📇 ' + d.n + ' 님의 연락처 QR';
-  document.title = d.n + ' 님 연락처 QR코드';
+  $('h1').textContent = '📇 ' + d.n + ' 연락처 QR';
+  document.title = d.n + ' 연락처 QR코드';
   $('who').textContent = d.n;
 
   var s = [d.o, d.ti].filter(Boolean).join(' · ');
@@ -227,7 +228,7 @@ async function init() {
   };
 
   $('desc').textContent = '연락처 저장·전화·문자·명함 이미지를 바로 쓸 수 있어요.';
-  $('note').textContent = '이 QR코드를 스마트폰 카메라로 스캔해도 ' + d.n + ' 님의 연락처가 저장됩니다.';
+  $('note').textContent = '이 QR코드를 스마트폰 카메라로 스캔해도 연락처가 저장됩니다.';
   $('app').style.display = 'block';
 
   // 설치한 앱(연락처QR)을 열 때 마지막으로 본 QR 표시용
