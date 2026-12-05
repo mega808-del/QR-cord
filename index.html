@@ -91,7 +91,7 @@
   .actions .full { grid-column: 1 / -1; }
   .abtn {
     margin: 0; padding: 13px 6px; font-size: 13.5px; font-weight: 700; border-radius: 10px;
-    line-height: 1.2;
+    line-height: 1.2; word-break: keep-all;
   }
   .abtn.primary { color: #fff; background: var(--accent); }
   .abtn.primary:active { background: var(--accent-press); }
@@ -194,14 +194,14 @@
       <div class="memo" id="memoBox" hidden></div>
       <div class="acct" id="acctRow" hidden>
         <span><span class="lbl">계좌</span><span class="num" id="acctNum"></span></span>
-        <button type="button" class="abtn ghost" id="copyAcctBtn">📋 복사</button>
+        <button type="button" class="abtn ghost" id="copyAcctBtn" aria-label="계좌번호 복사" title="계좌번호 복사">📋 복사</button>
       </div>
 
       <div class="actions">
         <button type="button" class="abtn primary full" id="vcfBtn">📇 연락처 바로 저장 (.vcf)</button>
-        <button type="button" class="abtn ghost" id="pngBtn">🖼️ 명함 이미지 저장 (PNG)</button>
+        <button type="button" class="abtn ghost full" id="pngBtn">🖼️ 명함 이미지 저장 (PNG)</button>
         <button type="button" class="abtn ghost" id="downloadBtn">⬇️ QR 이미지 저장</button>
-        <button type="button" class="abtn ghost full" id="shareBtn">🔗 공유 링크 복사</button>
+        <button type="button" class="abtn ghost" id="shareBtn">🔗 링크 복사</button>
       </div>
     </div>
 
