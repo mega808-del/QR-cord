@@ -1,0 +1,439 @@
+/*!
+ * 연락처QR 공용 코어 — index.html / share.html 에서 함께 사용
+ * - UTF-8 vCard 3.0 생성 (아이폰·갤럭시 카메라 저장용)
+ * - 공유 링크 payload: v2(JSON) + 기존 v1(짧은 링크 / 구형 긴 링크) 100% 하위 호환
+ * - .vcf 저장, 명함 PNG 렌더, 복사·토스트 유틸
+ */
+(function (global) {
+  'use strict';
+
+  var FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", ' +
+             '"Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+
+  /* =====================================================================
+   * 1. UTF-8 <-> base64url
+   * =================================================================== */
+  function b64uEncode(str) {
+    var bytes = new TextEncoder().encode(String(str));
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function b64uDecode(s) {
+    s = String(s).replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = atob(s);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+
+  /* =====================================================================
+   * 2. 휴대폰 번호
+   * =================================================================== */
+  function normalizePhone(input) {
+    var raw = String(input == null ? '' : input).trim();
+    if (!raw) return { error: '휴대폰 번호를 입력해 주세요.' };
+    var d = raw.replace(/[^\d+]/g, '').replace(/^\+/, '');
+    if (/^82\d{9,10}$/.test(d)) d = '0' + d.slice(2);      // +82 10 1234 5678 → 01012345678
+    if (!/^0\d{9,10}$/.test(d)) {
+      return { error: '휴대폰 번호 형식이 올바르지 않습니다. 예: 010-2345-6789' };
+    }
+    return { value: d };
+  }
+
+  function formatPhone(p) {
+    var d = String(p == null ? '' : p).replace(/\D/g, '');
+    if (d.length === 11) return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+    if (d.length === 10) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
+    return d;
+  }
+
+  /* =====================================================================
+   * 3. vCard 3.0 (UTF-8, CRLF)
+   *    FN/N/ORG/TITLE/TEL/NOTE — 아이폰·갤럭시 기본 카메라에서 그대로 저장됨
+   * =================================================================== */
+  function esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/\\/g, '\\\\')
+      .replace(/\r\n|\r|\n/g, '\\n')
+      .replace(/;/g, '\\;')
+      .replace(/,/g, '\\,');
+  }
+
+  function buildVCard(d) {
+    d = d || {};
+    var name = String(d.n || '').replace(/[\r\n]+/g, ' ').trim();
+    var phone = String(d.t || '').replace(/[\r\n]+/g, '').trim();
+    var out = [
+      'BEGIN:VCARD',
+      'VERSION:3.0',
+      'N:' + esc(name) + ';;;;',
+      'FN:' + esc(name)
+    ];
+    if (d.o) out.push('ORG:' + esc(d.o));
+    if (d.ti) out.push('TITLE:' + esc(d.ti));
+    out.push('TEL;TYPE=CELL:' + esc(phone));
+    if (d.m) out.push('NOTE:' + esc(d.m));
+    out.push('END:VCARD');
+    return out.join('\r\n') + '\r\n';
+  }
+
+  /* =====================================================================
+   * 4. 공유 링크 payload
+   *    v2 : "2.<base64url(UTF-8 JSON)>"                 (신규, 선택 정보 포함)
+   *    v1 : "1.<이름 b64u>.<번호>"                       (기존 짧은 링크)
+   *    v1 : "1.<vCard b64u>.<이름 b64u>.<번호 b64u>"      (구형 긴 링크)
+   * =================================================================== */
+  function encodePayload(d) {
+    var o = { v: 2, n: String(d.n || ''), t: String(d.t || '') };
+    if (d.o) o.o = String(d.o);
+    if (d.ti) o.ti = String(d.ti);
+    if (d.m) o.m = String(d.m);
+    if (d.a) o.a = String(d.a);
+    return '2.' + b64uEncode(JSON.stringify(o));
+  }
+
+  function decodePayload(raw) {
+    if (!raw) return null;
+    var parts = String(raw).split('.');
+    try {
+      if (parts[0] === '2' && parts.length === 2) {
+        var o = JSON.parse(b64uDecode(parts[1]));
+        if (!o || !o.n || !o.t) return null;
+        return {
+          v: 2,
+          n: String(o.n || ''), t: String(o.t || ''),
+          o: String(o.o || ''), ti: String(o.ti || ''),
+          m: String(o.m || ''), a: String(o.a || ''),
+          legacy: false
+        };
+      }
+      if (parts[0] === '1' && parts.length === 3) {          // 기존 짧은 링크
+        var n1 = b64uDecode(parts[1]);
+        if (!n1 || !parts[2]) return null;
+        return { v: 1, n: n1, t: parts[2], o: '', ti: '', m: '', a: '', legacy: true };
+      }
+      if (parts[0] === '1' && parts.length === 4) {          //구형 긴 링크
+        var vc = b64uDecode(parts[1]);
+        var n2 = b64uDecode(parts[2]);
+        var t2 = b64uDecode(parts[3]);
+        if (!n2 || !t2) return null;
+        return { v: 1, n: n2, t: t2, o: '', ti: '', m: '', a: '',
+                 vcard: vc, legacy: true };
+      }
+    } catch (e) { return null; }
+    return null;
+  }
+
+  /* =====================================================================
+   * 5. 파일 저장 (.vcf / .png)
+   * =================================================================== */
+  function safeFileName(n) {
+    return String(n || 'contact').replace(/[\\/:*?"<>|\s]+/g, '').slice(0, 40) || 'contact';
+  }
+
+  function vcfBlob(d) {
+    return new Blob([buildVCard(d)], { type: 'text/vcard;charset=utf-8' });
+  }
+
+  function downloadBlob(filename, blob) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+
+  function downloadVcf(d) {
+    downloadBlob(safeFileName(d.n) + '.vcf', vcfBlob(d));
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    var parts = String(dataUrl).split(',');
+    var mime = (parts[0].match(/:(.*?);/) || [null, 'image/png'])[1];
+    var bin = atob(parts[1]);
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+
+  /* =====================================================================
+   * 6. 명함 PNG (1080 x 640)
+   * =================================================================== */
+  function setFont(ctx, weight, size) { ctx.font = weight + ' ' + size + 'px ' + FONT; }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); return; }
+    var rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  function ellipsis(ctx, text, maxW) {
+    var s = String(text);
+    if (ctx.measureText(s).width <= maxW) return s;
+    while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1);
+    return s + '…';
+  }
+
+  /* 현재 폰트 기준으로 maxW 폭에 맞춰 줄바꿈 (한글은 글자 단위) */
+  function wrapText(ctx, text, maxW, maxLines) {
+    var chars = Array.from(String(text == null ? '' : text));
+    var lines = [], cur = '';
+    for (var i = 0; i < chars.length; i++) {
+      var ch = chars[i];
+      if (ch === '\n') { lines.push(cur); cur = ''; continue; }
+      if (cur && ctx.measureText(cur + ch).width > maxW) {
+        lines.push(cur);
+        cur = (ch === ' ') ? '' : ch;
+      } else {
+        cur += ch;
+      }
+    }
+    if (cur || !lines.length) lines.push(cur);
+    if (maxLines && lines.length > maxLines) {
+      lines = lines.slice(0, maxLines);
+      lines[maxLines - 1] = ellipsis(ctx, lines[maxLines - 1], maxW);
+    }
+    return lines;
+  }
+
+  function qrModules(text) {
+    try {
+      if (global.QRCode && typeof global.QRCode.create === 'function') {
+        var q = global.QRCode.create(text, { errorCorrectionLevel: 'M' });
+        if (q && q.modules && q.modules.size && q.modules.data) return q.modules;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  /* 모듈을 1px 정수 배로 직접 그려 흐려짐 없이 선명하게 */
+  function drawModules(ctx, mods, x, y, size) {
+    var n = mods.size, data = mods.data, quiet = 4;
+    var total = n + quiet * 2;
+    var cell = Math.floor(size / total);
+    if (cell < 1) return false;
+    var box = cell * total;
+    var ox = x + Math.round((size - box) / 2);
+    var oy = y + Math.round((size - box) / 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(ox, oy, box, box);
+    ctx.fillStyle = '#111827';
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (data[r * n + c]) {
+          ctx.fillRect(ox + (c + quiet) * cell, oy + (r + quiet) * cell, cell, cell);
+        }
+      }
+    }
+    return true;
+  }
+
+  function loadImage(src) {
+    return new Promise(function (resolve, reject) {
+      var im = new Image();
+      im.onload = function () { resolve(im); };
+      im.onerror = reject;
+      im.src = src;
+    });
+  }
+
+  function canvasToBlob(cv) {
+    return new Promise(function (resolve) {
+      if (cv.toBlob) {
+        cv.toBlob(function (b) { resolve(b || dataUrlToBlob(cv.toDataURL('image/png'))); }, 'image/png');
+      } else {
+        resolve(dataUrlToBlob(cv.toDataURL('image/png')));
+      }
+    });
+  }
+
+  function drawCardText(ctx, d, qx, W, H, PAD) {
+    var x = PAD + 22;
+    var maxW = qx - 40 - 48 - x;
+
+    /* 이름: 폭에 맞게 자동 축소 */
+    var nameSize = 64;
+    setFont(ctx, '800', nameSize);
+    while (nameSize > 34 && ctx.measureText(String(d.n || '')).width > maxW) {
+      nameSize -= 2;
+      setFont(ctx, '800', nameSize);
+    }
+    var nameLines = wrapText(ctx, d.n, maxW, 2);
+    setFont(ctx, '800', nameSize);
+
+    var blocks = [{ lines: nameLines, size: nameSize, lh: 1.16, color: '#14192b', weight: '800', gap: 10 }];
+
+    var sub = [d.o, d.ti].filter(Boolean).join(' · ');
+    if (sub) {
+      setFont(ctx, '600', 32);
+      blocks.push({ lines: wrapText(ctx, sub, maxW, 1), size: 32, lh: 1.4, color: '#5b6478', weight: '600', gap: 26 });
+    }
+
+    setFont(ctx, '700', 40);
+    blocks.push({ lines: [formatPhone(d.t)], size: 40, lh: 1.35, color: '#1c2333', weight: '700', gap: 20 });
+
+    if (d.m) {
+      setFont(ctx, '400', 28);
+      blocks.push({ lines: wrapText(ctx, d.m, maxW, 2), size: 28, lh: 1.5, color: '#66708a', weight: '400', gap: 16 });
+    }
+
+    if (d.a) {
+      setFont(ctx, '600', 28);
+      blocks.push({ lines: wrapText(ctx, '계좌 ' + d.a, maxW, 1), size: 28, lh: 1.5, color: '#2f55c9', weight: '600', gap: 0 });
+    }
+
+    var total = 0;
+    for (var i = 0; i < blocks.length; i++) {
+      total += blocks[i].size * blocks[i].lh * blocks[i].lines.length;
+      if (i < blocks.length - 1) total += blocks[i].gap;
+    }
+
+    var y = Math.max(PAD - 10, Math.round((H - total) / 2));
+    ctx.textBaseline = 'top';
+    for (var b = 0; b < blocks.length; b++) {
+      var blk = blocks[b];
+      ctx.fillStyle = blk.color;
+      setFont(ctx, blk.weight, blk.size);
+      for (var ln = 0; ln < blk.lines.length; ln++) {
+        ctx.fillText(blk.lines[ln], x, y);
+        y += blk.size * blk.lh;
+      }
+      if (b < blocks.length - 1) y += blk.gap;
+    }
+  }
+
+  function renderCard(d) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var W = 1080, H = 640, PAD = 76;
+        var Q = 320;
+        var QX = W - PAD - Q, QY = Math.round((H - Q) / 2);
+        var cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        var ctx = cv.getContext('2d');
+
+        /* 배경 */
+        var g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, '#eef3ff');
+        g.addColorStop(0.55, '#ffffff');
+        g.addColorStop(1, '#f9fbff');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#3b6cf6';
+        ctx.fillRect(0, 0, 16, H);
+
+        /* QR 패널 */
+        roundRect(ctx, QX - 24, QY - 24, Q + 48, Q + 48, 30);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#dfe4f0';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        var text = buildVCard(d);
+        var inner = Q - 24;
+        var ix = QX + 12, iy = QY + 12;
+
+        /* 스캔 안내 */
+        ctx.fillStyle = '#8b93a7';
+        setFont(ctx, '500', 23);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText('카메라로 스캔하면 연락처로 저장됩니다', QX + Q / 2, QY + Q + 44);
+        ctx.textAlign = 'left';
+
+        var mods = qrModules(text);
+        if (mods && drawModules(ctx, mods, ix, iy, inner)) {
+          drawCardText(ctx, d, QX, W, H, PAD);
+          canvasToBlob(cv).then(resolve, reject);
+          return;
+        }
+
+        /* 폴백: QR 이미지를 받아 그리기 */
+        global.QRCode.toDataURL(text, { errorCorrectionLevel: 'M', margin: 2, width: 640 })
+          .then(function (url) { return loadImage(url); })
+          .then(function (im) {
+            ctx.imageSmoothingEnabled = true;
+            ctx.drawImage(im, ix, iy, inner, inner);
+            drawCardText(ctx, d, QX, W, H, PAD);
+            return canvasToBlob(cv);
+          })
+          .then(resolve)
+          .catch(reject);
+      } catch (err) { reject(err); }
+    });
+  }
+
+  /* =====================================================================
+   * 7. 복사 / 토스트
+   * =================================================================== */
+  function copyText(t) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(t);
+    }
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement('textarea');
+      ta.value = t;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      try {
+        document.execCommand('copy') ? resolve() : reject(new Error('copy failed'));
+      } catch (e) { reject(e); }
+      finally { ta.remove(); }
+    });
+  }
+
+  function toast(msg, ms) {
+    var el = document.getElementById('toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'toast';
+      el.className = 'toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.remove('show'); }, ms || 1800);
+  }
+
+  global.Core = {
+    b64uEncode: b64uEncode,
+    b64uDecode: b64uDecode,
+    normalizePhone: normalizePhone,
+    formatPhone: formatPhone,
+    buildVCard: buildVCard,
+    encodePayload: encodePayload,
+    decodePayload: decodePayload,
+    safeFileName: safeFileName,
+    vcfBlob: vcfBlob,
+    downloadBlob: downloadBlob,
+    downloadVcf: downloadVcf,
+    dataUrlToBlob: dataUrlToBlob,
+    renderCard: renderCard,
+    copyText: copyText,
+    toast: toast
+  };
+})(window);

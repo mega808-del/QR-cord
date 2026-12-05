@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3b6cf6">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -11,234 +11,487 @@
 <style>
   :root {
     --bg: #f4f6fb; --card: #ffffff; --text: #1c2333; --sub: #66708a;
-    --accent: #3b6cf6; --accent-press: #2f55c9; --border: #dfe4f0;
+    --accent: #3b6cf6; --accent-press: #2f55c9; --border: #dfe4f0; --soft: #f7f9ff;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #12151d; --card: #1c212e; --text: #eef1f8; --sub: #9aa3bd;
-      --border: #2c3346;
+      --border: #2c3346; --soft: #171b26;
     }
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
   body {
-    margin: 0; padding: 24px 16px; background: var(--bg); color: var(--text);
+    margin: 0; padding: 22px 16px 40px; background: var(--bg); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic",
                  "Apple SD Gothic Neo", sans-serif;
     display: flex; justify-content: center;
   }
   .wrap { width: 100%; max-width: 430px; }
-  h1 { font-size: 22px; margin: 8px 0 4px; }
-  .desc { color: var(--sub); font-size: 14px; margin: 0 0 20px; }
+  h1 { font-size: 22px; margin: 8px 0 6px; letter-spacing: -.2px; }
+  .desc { color: var(--sub); font-size: 13.5px; line-height: 1.55; margin: 0 0 16px; word-break: keep-all; }
   .card {
     background: var(--card); border: 1px solid var(--border); border-radius: 14px;
     padding: 20px; box-shadow: 0 4px 14px rgba(20, 30, 60, .06);
   }
-  label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+  label { display: block; font-size: 13px; font-weight: 700; margin: 16px 0 6px; }
   label:first-child { margin-top: 0; }
+  .hint { font-weight: 500; color: var(--sub); font-size: 11.5px; }
   input {
-    width: 100%; padding: 13px 14px; font-size: 17px; color: var(--text);
+    width: 100%; padding: 13px 14px; font-size: 16px; color: var(--text);
     background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
-    outline: none;
+    outline: none; font-family: inherit;
   }
   input:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--sub); opacity: .75; }
   button {
-    width: 100%; margin-top: 18px; padding: 15px; font-size: 17px; font-weight: 700;
+    width: 100%; margin-top: 18px; padding: 15px; font-size: 16px; font-weight: 700;
     color: #fff; background: var(--accent); border: none; border-radius: 10px;
-    cursor: pointer;
+    cursor: pointer; font-family: inherit;
   }
   button:active { background: var(--accent-press); }
   button:disabled { opacity: .55; cursor: wait; }
+
+  /* 선택 정보 접기/펼치기 */
+  #moreToggle {
+    margin-top: 14px; padding: 11px; font-size: 13.5px; font-weight: 700;
+    color: var(--accent); background: transparent;
+    border: 1.5px dashed var(--border); border-radius: 10px;
+  }
+  #moreToggle:active { background: var(--soft); }
+  #moreFields { animation: fade .18s ease-out; }
+  @keyframes fade { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+
   #result { display: none; margin-top: 22px; text-align: center;
     border-top: 1px solid var(--border); padding-top: 22px; }
   #qrimg {
-    width: 240px; height: 240px; border-radius: 12px;
+    width: 232px; height: 232px; border-radius: 12px;
     border: 1px solid var(--border); background: #fff;
   }
-  .who { font-size: 16px; font-weight: 700; margin: 12px 0 2px; }
-  .tel { color: var(--sub); font-size: 14px; margin: 0 0 14px; }
-  .btnrow { display: flex; gap: 10px; }
-  .btnrow button { margin-top: 0; }
-  .ghost {
-    background: transparent; color: var(--accent);
-    border: 1.5px solid var(--accent);
+  .who { font-size: 18px; font-weight: 800; margin: 12px 0 2px; word-break: keep-all; }
+  .sub { color: var(--sub); font-size: 13.5px; margin: 0 0 2px; }
+  .tel { color: var(--sub); font-size: 14px; margin: 0 0 10px; letter-spacing: .2px; }
+  .memo {
+    margin: 10px 0 0; padding: 10px 12px; font-size: 13px; line-height: 1.5;
+    color: var(--sub); background: var(--soft); border-radius: 10px;
+    text-align: left; word-break: keep-all;
   }
-  #status {
-    margin-top: 14px; font-size: 14px; min-height: 20px; color: var(--sub);
-    word-break: keep-all;
+  .acct {
+    display: flex; align-items: center; gap: 8px; justify-content: space-between;
+    margin: 10px 0 0; padding: 10px 12px; background: var(--soft); border-radius: 10px;
+    font-size: 13.5px; text-align: left;
   }
+  .acct .num { font-weight: 700; letter-spacing: .2px; word-break: break-all; }
+  .acct .lbl { color: var(--sub); font-size: 12px; margin-right: 6px; }
+  .acct button {
+    width: auto; margin: 0; flex: 0 0 auto; padding: 7px 12px; font-size: 12.5px;
+    border-radius: 999px;
+  }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .actions .full { grid-column: 1 / -1; }
+  .abtn {
+    margin: 0; padding: 13px 6px; font-size: 13.5px; font-weight: 700; border-radius: 10px;
+    line-height: 1.2; word-break: keep-all;
+  }
+  .abtn.primary { color: #fff; background: var(--accent); }
+  .abtn.primary:active { background: var(--accent-press); }
+  .abtn.ghost { color: var(--accent); background: transparent; border: 1.5px solid var(--accent); }
+  .abtn.ghost:active { background: var(--soft); }
+
+  #status { margin-top: 14px; font-size: 13.5px; min-height: 20px; color: var(--sub); word-break: keep-all; }
   .error { color: #e5484d !important; font-weight: 600; }
   .ok { color: #2fa96e !important; font-weight: 600; }
-  /* 설치 버튼: Chrome 설치 프롬프트가 준비된 경우에만 표시 (자체 팝업 없음) */
+
+  /* 최근 보관한 내 QR */
+  #recentSection { margin-top: 22px; }
+  .secTitle { font-size: 14px; font-weight: 800; margin: 0 0 10px 2px; color: var(--sub); }
+  .recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .ritem { display: flex; align-items: stretch; gap: 8px; }
+  .rload {
+    flex: 1; margin: 0; padding: 11px 13px; text-align: left; color: var(--text);
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    display: flex; flex-direction: column; gap: 1px; font-weight: 400;
+  }
+  .rload:active { background: var(--soft); }
+  .rname { font-size: 14.5px; font-weight: 800; }
+  .rmeta { font-size: 12px; color: var(--sub); }
+  .rphone { font-size: 12.5px; color: var(--sub); letter-spacing: .2px; }
+  .rdel {
+    flex: 0 0 auto; width: 42px; margin: 0; padding: 0; font-size: 14px;
+    color: var(--sub); background: transparent; border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .rdel:active { background: #ffe9ea; color: #e5484d; }
+  .empty { font-size: 13px; color: var(--sub); }
+
+  #newBtn { display: none; }
   #installBtn {
-    display: block; width: auto; margin: 12px auto 0; padding: 8px 16px;
-    font-size: 13.5px; font-weight: 700; color: var(--accent);
+    display: block; width: auto; margin: 14px auto 0; padding: 8px 16px;
+    font-size: 13px; font-weight: 700; color: var(--accent);
     background: transparent; border: 1.5px solid var(--accent);
-    border-radius: 999px; cursor: pointer;
+    border-radius: 999px;
   }
   #installBtn:active { background: var(--accent); color: #fff; }
+
+  /* 설치한 앱(standalone): 내 QR 보기 중심 */
+  .standalone #title, .standalone #desc, .standalone #installBtn { display: none; }
+  .standalone #qrform { display: none; }
+  .standalone.showForm #qrform { display: block; }
+  .standalone #newBtn { display: block; background: transparent; color: var(--accent);
+    border: 1.5px solid var(--accent); margin-top: 14px; padding: 12px; font-size: 14px; }
+  .standalone #recentSection { margin: 0 0 18px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .standalone #result { margin-top: 0; border-top: none; padding-top: 0; }
+
+  /* 토스트 */
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 14px);
+    max-width: 88vw; padding: 11px 18px; border-radius: 999px;
+    background: rgba(24, 30, 46, .93); color: #fff; font-size: 13.5px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s;
+    z-index: 50; word-break: keep-all; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>📇 연락처 QR코드 생성기</h1>
-  <p class="desc">이름과 휴대폰 번호만 입력하세요. 스캔하면 연락처로 저장되는 QR코드를 만들어 드립니다. (갤럭시/아이폰 공용)</p>
+  <h1 id="title">📇 연락처 QR코드 생성기</h1>
+  <p class="desc" id="desc">이름과 번호만 넣어도 되고, 회사·직함·메모·계좌는 필요할 때만 추가하세요. QR을 스캔하면 연락처로 저장됩니다. (갤럭시/아이폰 공용)</p>
 
-  <div class="card">
-    <!-- 핵심 기능: 입력폼이 항상 맨 앞에 표시됨 -->
+  <div class="card" id="card">
+    <!-- 핵심 입력: 표시 이름 + 휴대폰 번호 -->
     <form id="qrform">
-      <label for="name">이름</label>
-      <input id="name" placeholder="예: 홍길동" maxlength="30" required autocomplete="name">
+      <label for="name">표시 이름 <span class="hint">본명·닉네임·상호 모두 가능</span></label>
+      <input id="name" placeholder="예: 김피클 / 피클상회" maxlength="30" required autocomplete="name">
 
       <label for="phone">휴대폰 번호</label>
-      <input id="phone" placeholder="예: 010-2345-6789" maxlength="20" required inputmode="tel" autocomplete="tel">
+      <input id="phone" placeholder="예: 010-1234-5678" maxlength="20" required inputmode="tel" autocomplete="tel">
+
+      <button type="button" id="moreToggle" aria-expanded="false" aria-controls="moreFields">＋ 회사·직함·메모·계좌 추가</button>
+      <div id="moreFields" hidden>
+        <label for="org">회사 / 소속</label>
+        <input id="org" placeholder="예: 피클상회" maxlength="40" autocomplete="organization">
+
+        <label for="role">직함</label>
+        <input id="role" placeholder="예: 대표" maxlength="30" autocomplete="organization-title">
+
+        <label for="memo">한 줄 메모</label>
+        <input id="memo" placeholder="예: 주문은 문자로 부탁드려요" maxlength="60">
+
+        <label for="acct">계좌번호</label>
+        <input id="acct" placeholder="예: 1002-345-678901" maxlength="40" inputmode="numeric">
+      </div>
 
       <button type="submit" id="genBtn">QR코드 생성</button>
     </form>
 
-    <!-- 생성 결과: 폼 아래에 표시 (입력값은 유지되어 바로 수정·재생성 가능) -->
+    <!-- 생성 결과 -->
     <div id="result">
       <img id="qrimg" alt="연락처 QR코드">
       <div class="who" id="who"></div>
+      <div class="sub" id="sub" hidden></div>
       <div class="tel" id="tel"></div>
-      <div class="btnrow">
-        <button type="button" id="downloadBtn">⬇️ 이미지 저장</button>
-        <button type="button" id="shareBtn" class="ghost">🔗 링크 복사</button>
+      <div class="memo" id="memoBox" hidden></div>
+      <div class="acct" id="acctRow" hidden>
+        <span><span class="lbl">계좌</span><span class="num" id="acctNum"></span></span>
+        <button type="button" class="abtn ghost" id="copyAcctBtn" aria-label="계좌번호 복사" title="계좌번호 복사">📋 복사</button>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="abtn primary full" id="vcfBtn">📇 연락처 바로 저장 (.vcf)</button>
+        <button type="button" class="abtn ghost full" id="pngBtn">🖼️ 명함 이미지 저장 (PNG)</button>
+        <button type="button" class="abtn ghost" id="downloadBtn">⬇️ QR 이미지 저장</button>
+        <button type="button" class="abtn ghost" id="shareBtn">🔗 링크 복사</button>
       </div>
     </div>
 
     <div id="status"></div>
+    <button type="button" id="newBtn">＋ 새 QR 만들기</button>
     <button type="button" id="installBtn">📱 연락처QR 앱 설치</button>
   </div>
+
+  <section id="recentSection" hidden>
+    <h2 class="secTitle">🗂️ 최근 보관한 내 QR</h2>
+    <ul class="recent" id="recentList"></ul>
+  </section>
 </div>
 
 <script src="qrcode.min.js"></script>
+<script src="qr-core.js"></script>
 <script>
-var form = document.getElementById('qrform');
-var genBtn = document.getElementById('genBtn');
-var result = document.getElementById('result');
-var qrimg = document.getElementById('qrimg');
-var who = document.getElementById('who');
-var tel = document.getElementById('tel');
-var statusEl = document.getElementById('status');
-var downloadBtn = document.getElementById('downloadBtn');
-var shareBtn = document.getElementById('shareBtn');
+var $ = function (id) { return document.getElementById(id); };
+var form = $('qrform'), genBtn = $('genBtn'), result = $('result'), qrimg = $('qrimg');
+var statusEl = $('status'), moreToggle = $('moreToggle'), moreFields = $('moreFields');
+var cardEl = $('card');
 
+var current = null;          // { n, t, o, ti, m, a }
 var currentDataUrl = null;
-var currentName = '';
 
-// 공유 링크는 반드시 "온라인 배포 주소"여야 상대방이 열 수 있음.
-// ?p= 쿼리 파라미터를 쓰는 이유: 카카오톡 등 일부 앱이 URL 뒤에 붙는 #조각을
-// 잘라내거나 이스케이프해 #만으로는 데이터가 유실될 수 있음 (?p=은 유지됨).
-// 페이로드는 "1.<이름 b64u>.<번호 원문>" — vCard는 받는 쪽에서 재구성하므로 전송하지 않음.
 var SHARE_BASE = 'https://mega808-del.github.io/QR-cord/share.html?p=';
+var KEY_RECENT = 'contactqr.recent';
+var KEY_LAST = 'contactqr.lastQR';
+var MAX_RECENT = 12;
 
-function setStatus(msg, cls) {
-  statusEl.textContent = msg || '';
-  statusEl.className = cls || '';
+function setStatus(msg, cls) { statusEl.textContent = msg || ''; statusEl.className = cls || ''; }
+
+/* ---------- 입력/표시 ---------- */
+function openMore(open) {
+  moreFields.hidden = !open;
+  moreToggle.textContent = open ? '－ 회사·직함·메모·계좌 접기' : '＋ 회사·직함·메모·계좌 추가';
+  moreToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 
-function safeFile(name) {
-  return 'vcard_' + (name || 'contact').replace(/[\\/:*?"<>|\s]+/g, '') + '.png';
+function readForm() {
+  return {
+    n: $('name').value.trim(),
+    t: $('phone').value.trim(),
+    o: $('org').value.trim(),
+    ti: $('role').value.trim(),
+    m: $('memo').value.trim(),
+    a: $('acct').value.trim()
+  };
 }
 
-function buildVCard(name, phone) {
-  return 'BEGIN:VCARD\nVERSION:3.0\nN:' + name + ';;;\nFN:' + name +
-         '\nTEL;TYPE=CELL:' + phone + '\nEND:VCARD';
+function fillForm(d) {
+  $('name').value = d.n || '';
+  $('phone').value = Core.formatPhone(d.t || '');
+  $('org').value = d.o || '';
+  $('role').value = d.ti || '';
+  $('memo').value = d.m || '';
+  $('acct').value = d.a || '';
+  if (d.o || d.ti || d.m || d.a) openMore(true);
 }
 
-function validateName(name) {
-  if (!name) return '이름을 입력해 주세요.';
-  if (name.length > 30) return '이름이 너무 깁니다. (30자 이내)';
-  if (/[\r\n]/.test(name)) return '이름에 줄바꿈을 사용할 수 없습니다.';
+function validate(d) {
+  if (!d.n) return '표시 이름을 입력해 주세요.';
+  if (d.n.length > 30) return '이름이 너무 깁니다. (30자 이내)';
+  if (/[\r\n]/.test(d.n)) return '이름에 줄바꿈을 사용할 수 없습니다.';
+  var p = Core.normalizePhone(d.t);
+  if (p.error) return p.error;
+  d.t = p.value;
   return null;
 }
 
-function validatePhone(phone) {
-  var p = (phone || '').replace(/[-\s.]/g, '');
-  if (!/^0\d{9,10}$/.test(p)) return { error: '휴대폰 번호 형식이 올바르지 않습니다. 예: 010-2345-6789' };
-  return { value: p };
+/* ---------- QR 렌더 ---------- */
+async function render(d) {
+  var vcard = Core.buildVCard(d);
+  var dataUrl = await QRCode.toDataURL(vcard, { errorCorrectionLevel: 'M', margin: 4, width: 520 });
+
+  current = d;
+  currentDataUrl = dataUrl;
+
+  qrimg.src = dataUrl;
+  $('who').textContent = d.n;
+
+  var s = [d.o, d.ti].filter(Boolean).join(' · ');
+  $('sub').textContent = s;
+  $('sub').hidden = !s;
+
+  $('tel').textContent = Core.formatPhone(d.t);
+
+  $('memoBox').textContent = d.m || '';
+  $('memoBox').hidden = !d.m;
+
+  $('acctNum').textContent = d.a || '';
+  $('acctRow').hidden = !d.a;
+
+  result.style.display = 'block';
+
+  // 설치한 앱이 마지막 QR을 복원할 때 쓰는 기록
+  try {
+    localStorage.setItem(KEY_LAST, JSON.stringify({ name: d.n, phone: d.t, ts: Date.now() }));
+  } catch (_) {}
 }
 
-// UTF-8 안전 base64url (공유 링크 payload)
-function b64uEncode(str) {
-  return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+/* ---------- 최근 보관 ---------- */
+function loadRecent() {
+  try {
+    var a = JSON.parse(localStorage.getItem(KEY_RECENT) || '[]');
+    return Array.isArray(a) ? a.filter(function (x) { return x && x.n && x.t; }) : [];
+  } catch (_) { return []; }
 }
 
-function copyText(t) {
-  if (navigator.clipboard && window.isSecureContext) {
-    return navigator.clipboard.writeText(t);
-  }
-  return new Promise(function (resolve, reject) {
-    var ta = document.createElement('textarea');
-    ta.value = t;
-    ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.focus(); ta.select();
-    try {
-      var ok = document.execCommand('copy');
-      ok ? resolve() : reject(new Error('copy failed'));
-    } catch (e) { reject(e); }
-    finally { ta.remove(); }
+function saveRecent(list) {
+  try { localStorage.setItem(KEY_RECENT, JSON.stringify(list.slice(0, MAX_RECENT))); } catch (_) {}
+}
+
+function remember(d) {
+  var list = loadRecent().filter(function (x) { return !(x.n === d.n && x.t === d.t); });
+  list.unshift({ n: d.n, t: d.t, o: d.o || '', ti: d.ti || '', m: d.m || '', a: d.a || '', ts: Date.now() });
+  saveRecent(list);
+  renderRecent();
+}
+
+function removeCard(item) {
+  var list = loadRecent().filter(function (x) { return !(x.n === item.n && x.t === item.t); });
+  saveRecent(list);
+  renderRecent();
+  Core.toast('"' + item.n + '" QR을 지웠습니다');
+  if (!list.length && isStandalone()) showForm(true);
+}
+
+function renderRecent() {
+  var list = loadRecent();
+  var sec = $('recentSection'), ul = $('recentList');
+  ul.textContent = '';
+  if (!list.length) { sec.hidden = true; return; }
+  sec.hidden = false;
+
+  list.forEach(function (item) {
+    var li = document.createElement('li');
+    li.className = 'ritem';
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'rload';
+
+    var nm = document.createElement('span');
+    nm.className = 'rname';
+    nm.textContent = item.n;
+    btn.appendChild(nm);
+
+    var meta = [item.o, item.ti].filter(Boolean).join(' · ');
+    if (meta) {
+      var mt = document.createElement('span');
+      mt.className = 'rmeta';
+      mt.textContent = meta;
+      btn.appendChild(mt);
+    }
+
+    var ph = document.createElement('span');
+    ph.className = 'rphone';
+    ph.textContent = Core.formatPhone(item.t);
+    btn.appendChild(ph);
+
+    btn.addEventListener('click', function () { loadCard(item); });
+
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'rdel';
+    del.textContent = '✕';
+    del.setAttribute('aria-label', item.n + ' 삭제');
+    del.addEventListener('click', function (ev) { ev.stopPropagation(); removeCard(item); });
+
+    li.appendChild(btn);
+    li.appendChild(del);
+    ul.appendChild(li);
   });
 }
 
+function loadCard(item) {
+  fillForm(item);
+  render({
+    n: item.n, t: item.t, o: item.o || '', ti: item.ti || '',
+    m: item.m || '', a: item.a || ''
+  }).then(function () {
+    setStatus('"' + item.n + '" QR을 불러왔습니다.', 'ok');
+    if (isStandalone()) { showForm(false); }
+    result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }).catch(function () {
+    setStatus('QR을 불러오지 못했습니다.', 'error');
+  });
+}
+
+/* ---------- 생성 ---------- */
 form.addEventListener('submit', async function (e) {
   e.preventDefault();
-  var name = document.getElementById('name').value.trim();
-  var phone = document.getElementById('phone').value.trim();
-  if (!name || !phone) { setStatus('이름과 휴대폰 번호를 모두 입력해 주세요.', 'error'); return; }
-
-  var nameErr = validateName(name);
-  if (nameErr) { setStatus(nameErr, 'error'); return; }
-  var p = validatePhone(phone);
-  if (p.error) { setStatus(p.error, 'error'); return; }
+  var d = readForm();
+  var err = validate(d);
+  if (err) { setStatus(err, 'error'); return; }
 
   genBtn.disabled = true;
   setStatus('QR코드를 생성하는 중...', '');
   try {
-    var vcard = buildVCard(name, p.value);
-    currentDataUrl = await QRCode.toDataURL(vcard, {
-      errorCorrectionLevel: 'M', margin: 4, width: 520
-    });
-    currentName = name;
-    qrimg.src = currentDataUrl;
-    who.textContent = name;
-    tel.textContent = p.value;
-    result.style.display = 'block';
-    setStatus('생성 완료! 이미지를 저장하거나 링크를 복사해 공유하세요.', 'ok');
-
-    // 마지막으로 만든 QR 기록 — 설치한 앱(연락처QR)을 다시 열면 이 QR이 자동 표시됨
-    try {
-      localStorage.setItem('contactqr.lastQR', JSON.stringify({ name: name, phone: p.value, ts: Date.now() }));
-    } catch (_) {}
-  } catch (err) {
-    setStatus(err && err.message ? err.message : '오류가 발생했습니다.', 'error');
+    await render(d);
+    remember(d);
+    setStatus('생성 완료! 연락처 저장·명함 이미지·링크 공유를 바로 쓸 수 있어요.', 'ok');
+  } catch (err2) {
+    setStatus(err2 && err2.message ? err2.message : '오류가 발생했습니다.', 'error');
   } finally {
     genBtn.disabled = false;
   }
 });
 
-downloadBtn.addEventListener('click', function () {
+/* ---------- 결과 버튼 ---------- */
+$('vcfBtn').addEventListener('click', function () {
+  if (!current) return;
+  try {
+    Core.downloadVcf(current);
+    setStatus('연락처 파일(.vcf)을 내려받았습니다. 열어서 "연락처에 추가"를 누르세요.', 'ok');
+  } catch (e) {
+    setStatus('연락처 파일을 만들지 못했습니다.', 'error');
+  }
+});
+
+$('pngBtn').addEventListener('click', async function () {
+  if (!current) return;
+  var b = this;
+  b.disabled = true;
+  setStatus('명함 이미지를 만드는 중...', '');
+  try {
+    var blob = await Core.renderCard(current);
+    Core.downloadBlob('명함_' + Core.safeFileName(current.n) + '.png', blob);
+    setStatus('명함 이미지(PNG)를 저장했습니다.', 'ok');
+  } catch (e) {
+    setStatus('명함 이미지를 만들지 못했습니다.', 'error');
+  } finally {
+    b.disabled = false;
+  }
+});
+
+$('downloadBtn').addEventListener('click', function () {
   if (!currentDataUrl) return;
   var a = document.createElement('a');
   a.href = currentDataUrl;
-  a.download = safeFile(currentName);
+  a.download = 'vcard_' + Core.safeFileName(current ? current.n : 'contact') + '.png';
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setStatus('이미지를 다운로드했습니다.', 'ok');
+  setStatus('QR 이미지를 다운로드했습니다.', 'ok');
 });
 
-// ---- 앱 설치(PWA): Chrome 설치 프롬프트가 준비된 경우에만 버튼 표시 ----
-var installBtn = document.getElementById('installBtn');
+$('shareBtn').addEventListener('click', async function () {
+  if (!current) return;
+  var link = SHARE_BASE + Core.encodePayload(current);
+  try {
+    await Core.copyText(link);
+    setStatus('공유 링크를 복사했습니다! 메신저로 보내면 상대방이 바로 저장할 수 있어요.', 'ok');
+  } catch (e) {
+    setStatus('공유 링크: ' + link, '');
+  }
+});
+
+$('copyAcctBtn').addEventListener('click', async function () {
+  if (!current || !current.a) return;
+  try {
+    await Core.copyText(current.a);
+    Core.toast('계좌번호를 복사했습니다');
+  } catch (e) {
+    Core.toast('복사하지 못했어요. 길게 눌러 복사해 주세요');
+  }
+});
+
+moreToggle.addEventListener('click', function () { openMore(moreFields.hidden); });
+
+/* ---------- PWA 설치 ---------- */
+var installBtn = $('installBtn');
 var deferredPrompt = null;
+var newBtn = $('newBtn');
+
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function showForm(on) {
+  document.body.classList.toggle('showForm', !!on);
+  form.style.display = on ? 'block' : '';
+  if (on) $('name').focus({ preventScroll: true });
+}
 
 window.addEventListener('beforeinstallprompt', function (e) {
   e.preventDefault();
   deferredPrompt = e;
-  if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
-    installBtn.style.display = 'none';   // 이미 앱으로 실행 중
-  }
+  if (isStandalone()) installBtn.style.display = 'none';
 });
 window.addEventListener('appinstalled', function () {
   deferredPrompt = null;
@@ -247,7 +500,7 @@ window.addEventListener('appinstalled', function () {
 });
 
 installBtn.addEventListener('click', async function () {
-  if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) return;
+  if (isStandalone()) return;
   if (!deferredPrompt) {
     setStatus('이 브라우저에서는 바로 설치할 수 없어요. Chrome(크롬) 앱으로 주소를 열고 [⋮] 메뉴 > [앱 설치]를 눌러 주세요.', '');
     return;
@@ -255,48 +508,41 @@ installBtn.addEventListener('click', async function () {
   try {
     deferredPrompt.prompt();
     var choice = await deferredPrompt.userChoice;
-    if (choice && choice.outcome === 'accepted') {   // 완료 안내는 appinstalled에서
-      installBtn.style.display = 'none';
-      return;
-    }
+    if (choice && choice.outcome === 'accepted') { installBtn.style.display = 'none'; return; }
     deferredPrompt = null;
     setStatus('설치를 취소했습니다. 다시 설치하려면 새로고침해 주세요.', '');
   } catch (_) { deferredPrompt = null; }
 });
 
-shareBtn.addEventListener('click', async function () {
-  if (!currentDataUrl) return;
-  var phoneNorm = document.getElementById('phone').value.replace(/[-\s.]/g, '');
-  var link = SHARE_BASE + '1.' + b64uEncode(currentName) + '.' + phoneNorm;
-  try {
-    await copyText(link);
-    setStatus('공유 링크를 복사했습니다! 메신저로 보내면 상대방이 바로 저장할 수 있어요.', 'ok');
-  } catch (err) {
-    setStatus('공유 링크: ' + link, '');
-  }
+newBtn.addEventListener('click', function () {
+  showForm(true);
+  result.style.display = 'none';
+  setStatus('');
 });
 
-// ---- 앱(바탕화면 아이콘)으로 다시 열 때: 마지막 QR 자동 표시 ----
-(function restoreLastQR() {
-  var standalone = window.matchMedia('(display-mode: standalone)').matches ||
-                   window.navigator.standalone === true;
-  if (!standalone) return;              // 브라우저로 열었을 때는 기존 화면 그대로
-  // 설치된 앱 화면: QR 생성 요소(제목·설명·입력폼·설치버튼)는 숨기고 결과만 표시
-  document.querySelector('h1').style.display = 'none';
-  document.querySelector('.desc').style.display = 'none';
-  form.style.display = 'none';
-  installBtn.style.display = 'none';
-  try {
-    var d = JSON.parse(localStorage.getItem('contactqr.lastQR') || 'null');
-    if (d && d.name && d.phone) {
-      document.getElementById('name').value = d.name;
-      document.getElementById('phone').value = d.phone;
-      form.dispatchEvent(new Event('submit', { cancelable: true }));
+/* ---------- 화면 초기화 ---------- */
+renderRecent();
+
+(function initStandalone() {
+  if (!isStandalone()) return;
+  document.body.classList.add('standalone');
+
+  // 설치한 앱: 최근 보관한 내 QR을 위로 올리고 바로 보여줌
+  var sec = $('recentSection');
+  cardEl.insertBefore(sec, cardEl.firstChild);
+
+  var list = loadRecent();
+  if (list.length) {
+    loadCard(list[0]);
+  } else {
+    var last = null;
+    try { last = JSON.parse(localStorage.getItem(KEY_LAST) || 'null'); } catch (_) {}
+    if (last && last.name && last.phone) {
+      loadCard({ n: last.name, t: last.phone, o: '', ti: '', m: '', a: '' });
     } else {
-      setStatus('QR이 아직 없습니다. 브라우저에서 QR을 만들거나 공유 링크를 열면 여기에 표시됩니다.', '');
+      showForm(true);
+      setStatus('아직 보관한 QR이 없습니다. 이름과 번호를 넣고 만들어 보세요.', '');
     }
-  } catch (_) {
-    setStatus('저장된 QR을 불러오지 못했습니다.', 'error');
   }
 })();
 </script>

@@ -1,5 +1,6 @@
-// 연락처QR 서비스 워커 — 정적 자산 캐시 전용 (페이지/QR은 항상 네트워크)
-var CACHE = 'contact-qr-static-v2';
+// 연락처QR 서비스 워커 — 정적 자산 캐시 전용 (페이지/QR/스크립트는 항상 네트워크)
+// 캐시 버전을 올리면 설치된 앱이 다음 실행에서 새 자산을 즉시 받아옵니다.
+var CACHE = 'contact-qr-static-v3';
 var ASSETS = [
   'icon-192.png',
   'icon-512.png',
