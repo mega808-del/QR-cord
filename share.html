@@ -216,7 +216,6 @@ async function init() {
 
   $('qrimg').src = dataUrl;
   var dl = $('dlBtn');
-  dl.setAttribute('data-url', dataUrl);
   dl.onclick = function () {
     var a = document.createElement('a');
     a.href = dataUrl;
