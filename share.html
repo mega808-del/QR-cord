@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3b6cf6">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -11,80 +11,124 @@
 <style>
   :root {
     --bg: #f4f6fb; --card: #ffffff; --text: #1c2333; --sub: #66708a;
-    --accent: #3b6cf6; --accent-press: #2f55c9; --border: #dfe4f0;
+    --accent: #3b6cf6; --accent-press: #2f55c9; --border: #dfe4f0; --soft: #f7f9ff;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #12151d; --card: #1c212e; --text: #eef1f8; --sub: #9aa3bd;
-      --border: #2c3346;
+      --border: #2c3346; --soft: #171b26;
     }
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
-    margin: 0; padding: 24px 16px; background: var(--bg); color: var(--text);
+    margin: 0; padding: 22px 16px 40px; background: var(--bg); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic",
                  "Apple SD Gothic Neo", sans-serif;
     display: flex; justify-content: center;
   }
   .wrap { width: 100%; max-width: 430px; }
-  h1 { font-size: 21px; margin: 8px 0 4px; }
-  .desc { color: var(--sub); font-size: 14px; margin: 0 0 20px; }
+  h1 { font-size: 19px; margin: 6px 0 6px; word-break: keep-all; letter-spacing: -.2px; }
+  .desc { color: var(--sub); font-size: 13px; margin: 0 0 14px; word-break: keep-all; }
   .card {
     background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-    padding: 24px 20px; box-shadow: 0 4px 14px rgba(20, 30, 60, .06);
+    padding: 22px 18px 18px; box-shadow: 0 4px 14px rgba(20, 30, 60, .06);
     text-align: center;
   }
   .qr {
-    width: 250px; max-width: 100%; border-radius: 12px;
+    width: 240px; max-width: 100%; border-radius: 12px;
     border: 1px solid var(--border); background: #fff; display: block;
     margin: 0 auto;
   }
-  .who { font-size: 18px; font-weight: 700; margin: 14px 0 2px; }
-  .tel { color: var(--sub); font-size: 15px; margin: 0 0 14px; }
-  /* 번호 바로 아래 3버튼 가로 배치 (저장/공유/설치) — 동일 간격·작은 크기 */
-  .btnrow3 { display: flex; gap: 8px; }
-  .mbtn {
-    flex: 1; display: block; padding: 11px 2px; font-size: 13.5px; font-weight: 700;
-    border-radius: 10px; cursor: pointer; text-align: center;
-    text-decoration: none; border: none; white-space: nowrap; font-family: inherit;
+  .who { font-size: 19px; font-weight: 800; margin: 14px 0 3px; word-break: keep-all; }
+  .sub { color: var(--sub); font-size: 13.5px; margin: 0 0 3px; word-break: keep-all; }
+  .tel { color: var(--sub); font-size: 15px; margin: 0 0 2px; letter-spacing: .3px; }
+  .memo {
+    margin: 10px 0 0; padding: 10px 12px; font-size: 13px; line-height: 1.5;
+    color: var(--sub); background: var(--soft); border-radius: 10px;
+    text-align: left; word-break: keep-all;
   }
-  .mbtn.primary { color: #fff; background: var(--accent); }
-  .mbtn.primary:active { background: var(--accent-press); }
-  .mbtn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
-  .mbtn.install { border-style: dashed; }
+  .acct {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin: 10px 0 0; padding: 10px 12px; background: var(--soft); border-radius: 10px;
+    font-size: 13.5px; text-align: left;
+  }
+  .acct .lbl { color: var(--sub); font-size: 12px; margin-right: 6px; }
+  .acct .num { font-weight: 700; letter-spacing: .2px; word-break: break-all; }
+  .acct button {
+    flex: 0 0 auto; width: auto; margin: 0; padding: 7px 12px; font-size: 12.5px;
+    border-radius: 999px; font-weight: 700; color: var(--accent);
+    background: transparent; border: 1.5px solid var(--accent); cursor: pointer;
+  }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .actions .full { grid-column: 1 / -1; }
+  .abtn {
+    display: block; margin: 0; padding: 13px 6px; font-size: 13.5px; font-weight: 700;
+    border-radius: 10px; line-height: 1.2; text-align: center; text-decoration: none;
+    font-family: inherit; cursor: pointer; border: none;
+  }
+  .abtn.primary { color: #fff; background: var(--accent); }
+  .abtn.primary:active { background: var(--accent-press); }
+  .abtn.ghost { color: var(--accent); background: transparent; border: 1.5px solid var(--accent); }
+  .abtn.ghost:active { background: var(--soft); }
+  .minis { display: flex; gap: 6px; justify-content: center; margin-top: 12px; }
+  .mini {
+    width: auto; margin: 0; padding: 8px 12px; font-size: 12.5px; font-weight: 600;
+    color: var(--sub); background: transparent; border: none; font-family: inherit; cursor: pointer;
+  }
+  .mini:active { color: var(--accent); }
   .tip {
-    margin-top: 18px; padding: 12px 14px; font-size: 13.5px; line-height: 1.55;
-    color: var(--sub); background: var(--bg); border-radius: 10px;
+    margin-top: 14px; padding: 11px 13px; font-size: 12.5px; line-height: 1.5;
+    color: var(--sub); background: var(--soft); border-radius: 10px;
     word-break: keep-all; text-align: left;
   }
-  #status { margin-top: 12px; font-size: 14px; min-height: 20px; color: var(--sub); }
-  .note { margin-top: 16px; color: var(--sub); font-size: 12.5px; }
-  .errbox { text-align: center; padding: 60px 20px; font-family: sans-serif; }
-  .errbox h2 { margin: 0 0 10px; }
-  .errbox p { color: #888; }
+  #status { margin-top: 10px; font-size: 13px; min-height: 18px; color: var(--sub); word-break: keep-all; }
+  .note { margin-top: 12px; color: var(--sub); font-size: 12px; word-break: keep-all; }
+  .errbox { text-align: center; padding: 60px 20px; }
+  .errbox h2 { margin: 0 0 10px; font-size: 19px; }
+  .errbox p { color: var(--sub); font-size: 14px; line-height: 1.6; }
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 14px);
+    max-width: 88vw; padding: 11px 18px; border-radius: 999px;
+    background: rgba(24, 30, 46, .93); color: #fff; font-size: 13.5px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s;
+    z-index: 50; word-break: keep-all; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
 </head>
 <body>
 <div id="app" style="display:none">
 <div class="wrap">
   <h1 id="h1">📇 연락처 QR</h1>
-  <p class="desc">아래 버튼으로 QR코드 이미지를 바로 저장하세요.</p>
+  <p class="desc" id="desc">아래 버튼으로 연락처를 바로 저장하세요.</p>
 
   <div class="card">
     <img class="qr" id="qrimg" alt="연락처 QR코드">
     <div class="who" id="who"></div>
+    <div class="sub" id="sub" hidden></div>
     <div class="tel" id="tel"></div>
-
-    <div class="btnrow3">
-      <a class="mbtn primary" id="dlBtn" download="vcard.png">⬇️ 이미지 저장</a>
-      <button type="button" class="mbtn ghost" id="shareBtn">↗️ 공유</button>
-      <!-- 설치 버튼: 항상 표시. 클릭 시 Chrome 설치창이 뜨고, 미지원 브라우저(카톡 인앱 등)는 짧은 안내만 표시 -->
-      <button type="button" class="mbtn ghost install" id="installBtn" title="앱으로 설치">📱 설치</button>
+    <div class="memo" id="memoBox" hidden></div>
+    <div class="acct" id="acctRow" hidden>
+      <span><span class="lbl">계좌</span><span class="num" id="acctNum"></span></span>
+      <button type="button" id="copyAcctBtn">📋 계좌번호 복사</button>
     </div>
 
-    <div class="tip">💡 <b>저장이 안 되나요?</b> QR 이미지를 <b>길게 눌러</b> "이미지 저장" 또는 "사진에 추가"를 선택하세요.</div>
+    <div class="actions">
+      <button type="button" class="abtn primary full" id="vcfBtn">📇 연락처 바로 저장 (.vcf)</button>
+      <a class="abtn ghost" id="telBtn" href="#">📞 전화 걸기</a>
+      <a class="abtn ghost" id="smsBtn" href="#">💬 문자 보내기</a>
+      <button type="button" class="abtn ghost" id="pngBtn">🖼️ 명함 이미지 저장 (PNG)</button>
+      <button type="button" class="abtn ghost" id="dlBtn">⬇️ QR 이미지 저장</button>
+    </div>
+
+    <div class="minis">
+      <button type="button" class="mini" id="shareBtn">↗️ 공유</button>
+      <button type="button" class="mini" id="installBtn">📱 앱 설치</button>
+    </div>
+
+    <div class="tip">💡 <b>저장이 안 되나요?</b> 위 <b>📇 연락처 바로 저장</b>을 누르거나, QR을 <b>카메라로 스캔</b>하면 연락처에 추가됩니다.</div>
     <div id="status"></div>
-    <div class="note" id="note">이 QR코드를 스마트폰 카메라로 스캔하면 연락처가 저장됩니다.</div>
+    <div class="note" id="note"></div>
   </div>
 </div>
 </div>
@@ -96,126 +140,148 @@
   <p style="margin-top:14px"><a href="https://mega808-del.github.io/QR-cord/" style="color:#3b6cf6">📇 QR코드 만들러 가기</a></p>
 </div>
 
+<div id="toast" class="toast"></div>
+
 <script src="qrcode.min.js"></script>
+<script src="qr-core.js"></script>
 <script>
-var name = '', phone = '', vcard = '', dlName = 'vcard_contact.png';
-var statusEl = document.getElementById('status');
+var $ = function (id) { return document.getElementById(id); };
+var data = null;          // { n, t, o, ti, m, a }
+var vcardText = '';
+var dlName = 'vcard_contact.png';
+var statusEl = $('status');
 
 function setStatus(m) { statusEl.textContent = m || ''; }
 
-function b64uDecode(s) {
-  s = s.replace(/-/g, '+').replace(/_/g, '/');
-  while (s.length % 4) s += '=';
-  return decodeURIComponent(escape(atob(s)));
-}
-
-function safeFile(n) {
-  return 'vcard_' + (n || 'contact').replace(/[\\/:*?"<>|\s]+/g, '') + '.png';
-}
-
-function dataUrlToBlob(dataUrl) {
-  var parts = dataUrl.split(',');
-  var mime = parts[0].match(/:(.*?);/)[1];
-  var bin = atob(parts[1]);
-  var arr = new Uint8Array(bin.length);
-  for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-  return new Blob([arr], { type: mime });
-}
-
-function copyText(t) {
-  if (navigator.clipboard && window.isSecureContext) {
-    return navigator.clipboard.writeText(t);
-  }
-  return new Promise(function (resolve, reject) {
-    var ta = document.createElement('textarea');
-    ta.value = t;
-    ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.focus(); ta.select();
-    try {
-      var ok = document.execCommand('copy');
-      ok ? resolve() : reject(new Error('copy failed'));
-    } catch (e) { reject(e); }
-    finally { ta.remove(); }
-  });
-}
-
-// 신규(짧은 링크): share.html?p=1.<이름 b64u>.<번호 원문>  → vCard는 아래에서 재구성
-// 구형(긴 링크, 하위 호환): 4부분 payload = 1.<vCard b64u>.<이름 b64u>.<번호 b64u>
-function buildVCard(n, p) {
-  return 'BEGIN:VCARD\nVERSION:3.0\nN:' + n + ';;;\nFN:' + n + '\nTEL;TYPE=CELL:' + p + '\nEND:VCARD';
-}
+/* ?p= 쿼리를 우선 사용(카카오톡 등에서 # 뒤가 잘리는 문제 회피), 없으면 # 해시(구형 링크) */
 function parsePayload() {
   var raw = null;
-  if (location.hash.length >= 2) raw = location.hash.slice(1);
-  else if (location.search.length > 1) {
-    var m = location.search.match(/[?&]p=([^&]*)/);
+  if (location.search.length > 1) {
+    var m = location.search.match(/[?&]p=([^&#]*)/);
     if (m) raw = m[1];
   }
+  if (!raw && location.hash.length >= 2) raw = location.hash.slice(1);
   if (!raw) return null;
-  var parts = raw.split('.');
-  try {
-    if (parts.length === 3 && parts[0] === '1') {          // 신규 짧은 형식
-      return { vcard: buildVCard(b64uDecode(parts[1]), parts[2]), name: b64uDecode(parts[1]), phone: parts[2] };
-    }
-    if (parts.length === 4 && parts[0] === '1') {          // 구형 긴 형식 (예전 링크 호환)
-      return { vcard: b64uDecode(parts[1]), name: b64uDecode(parts[2]), phone: b64uDecode(parts[3]) };
-    }
-  } catch (_) { return null; }
-  return null;
+  try { raw = decodeURIComponent(raw); } catch (_) {}
+  return Core.decodePayload(raw);
 }
 
 function showInvalid(reason) {
-  document.getElementById('app').style.display = 'none';
-  var msg = document.getElementById('errmsg');
+  $('app').style.display = 'none';
+  var msg = $('errmsg');
   if (reason === 'truncated') {
     msg.innerHTML = '메신저 앱이 링크 뒷부분을 잘라냈습니다.<br>' +
       '링크를 <b>길게 눌러 "복사"</b>한 뒤 <b>브라우저 주소창에 붙여넣어</b> 열어 주세요.';
   }
-  document.getElementById('errbox').style.display = 'block';
+  $('errbox').style.display = 'block';
   document.title = '링크 오류';
 }
 
 async function init() {
   var d = parsePayload();
-  if (!d) {
-    // 페이로드가 아예 없으면: 일부 앱이 #을 잘라낸 경우 — ?p=만 확인했으므로 안내
-    showInvalid('truncated');
-    return;
-  }
-  if (!d.name || !d.phone || d.vcard.indexOf('BEGIN:VCARD') !== 0) { showInvalid(); return; }
-  name = d.name; phone = d.phone; vcard = d.vcard;
-  dlName = safeFile(name);
+  if (!d) { showInvalid('truncated'); return; }
+
+  var p = Core.normalizePhone(d.t);
+  if (!d.n || p.error) { showInvalid(); return; }
+  d.t = p.value;
+  data = d;
+
+  vcardText = (d.vcard && d.vcard.indexOf('BEGIN:VCARD') === 0) ? d.vcard : Core.buildVCard(d);
+  dlName = 'vcard_' + Core.safeFileName(d.n) + '.png';
 
   var dataUrl;
   try {
-    dataUrl = await QRCode.toDataURL(vcard, { errorCorrectionLevel: 'M', margin: 4, width: 520 });
+    dataUrl = await QRCode.toDataURL(vcardText, { errorCorrectionLevel: 'M', margin: 4, width: 520 });
   } catch (e) { showInvalid(); return; }
 
-  document.getElementById('h1').textContent = '📇 ' + name + ' 님의 연락처 QR';
-  document.title = name + ' 님 연락처 QR코드';
-  document.getElementById('who').textContent = name;
-  document.getElementById('tel').textContent = phone;
-  document.getElementById('note').textContent =
-    '이 QR코드를 스마트폰 카메라로 스캔하면 ' + name + ' 님의 연락처가 저장됩니다.';
-  document.getElementById('qrimg').src = dataUrl;
-  var dl = document.getElementById('dlBtn');
-  dl.href = dataUrl;
-  dl.download = dlName;
-  document.getElementById('app').style.display = 'block';
+  $('h1').textContent = '📇 ' + d.n + ' 님의 연락처 QR';
+  document.title = d.n + ' 님 연락처 QR코드';
+  $('who').textContent = d.n;
 
-  // 이 기기에 마지막으로 본 QR 기록 — 설치한 앱(연락처QR)을 열면 이 QR부터 표시됨
+  var s = [d.o, d.ti].filter(Boolean).join(' · ');
+  $('sub').textContent = s;
+  $('sub').hidden = !s;
+
+  $('tel').textContent = Core.formatPhone(d.t);
+
+  $('memoBox').textContent = d.m || '';
+  $('memoBox').hidden = !d.m;
+
+  $('acctNum').textContent = d.a || '';
+  $('acctRow').hidden = !d.a;
+
+  $('telBtn').href = 'tel:' + d.t;
+  $('smsBtn').href = 'sms:' + d.t;
+
+  $('qrimg').src = dataUrl;
+  var dl = $('dlBtn');
+  dl.setAttribute('data-url', dataUrl);
+  dl.onclick = function () {
+    var a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = dlName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setStatus('QR 이미지를 저장했습니다.');
+  };
+
+  $('desc').textContent = '연락처 저장·전화·문자·명함 이미지를 바로 쓸 수 있어요.';
+  $('note').textContent = '이 QR코드를 스마트폰 카메라로 스캔해도 ' + d.n + ' 님의 연락처가 저장됩니다.';
+  $('app').style.display = 'block';
+
+  // 설치한 앱(연락처QR)을 열 때 마지막으로 본 QR 표시용
   try {
-    localStorage.setItem('contactqr.lastQR', JSON.stringify({ name: name, phone: phone, ts: Date.now() }));
+    localStorage.setItem('contactqr.lastQR', JSON.stringify({ name: d.n, phone: d.t, ts: Date.now() }));
   } catch (_) {}
 }
 
-init().catch(showInvalid);
+init().catch(function () { showInvalid(); });
 
-document.getElementById('shareBtn').addEventListener('click', async function () {
-  setStatus('공유 준비 중...');
+/* ---------- 버튼 ---------- */
+$('vcfBtn').addEventListener('click', function () {
+  if (!data) return;
   try {
-    var blob = dataUrlToBlob(document.getElementById('qrimg').src);
+    Core.downloadVcf(data);
+    setStatus('.vcf 파일을 내려받았습니다. 열어서 "연락처에 추가"를 누르세요.');
+    Core.toast('연락처 파일(.vcf) 저장');
+  } catch (e) {
+    setStatus('연락처 파일을 만들지 못했습니다.');
+  }
+});
+
+$('pngBtn').addEventListener('click', async function () {
+  if (!data) return;
+  var b = this;
+  b.disabled = true;
+  setStatus('명함 이미지를 만드는 중...');
+  try {
+    var blob = await Core.renderCard(data);
+    Core.downloadBlob('명함_' + Core.safeFileName(data.n) + '.png', blob);
+    setStatus('명함 이미지(PNG)를 저장했습니다.');
+    Core.toast('명함 이미지 저장 완료');
+  } catch (e) {
+    setStatus('명함 이미지를 만들지 못했습니다.');
+  } finally {
+    b.disabled = false;
+  }
+});
+
+$('copyAcctBtn').addEventListener('click', async function () {
+  if (!data || !data.a) return;
+  try {
+    await Core.copyText(data.a);
+    Core.toast('계좌번호를 복사했습니다');
+    setStatus('계좌번호를 복사했습니다.');
+  } catch (e) {
+    Core.toast('복사하지 못했어요. 길게 눌러 복사해 주세요');
+  }
+});
+
+$('shareBtn').addEventListener('click', async function () {
+  var dl = $('dlBtn');
+  try {
+    var blob = Core.dataUrlToBlob($('qrimg').src);
     var file = new File([blob], dlName, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], title: dlName.replace(/\.png$/, '') });
@@ -226,35 +292,33 @@ document.getElementById('shareBtn').addEventListener('click', async function () 
     if (e && e.name === 'AbortError') { setStatus(''); return; }
   }
   try {
-    await copyText(location.href);
+    await Core.copyText(location.href);
+    Core.toast('링크를 복사했습니다');
     setStatus('링크를 복사했습니다! 메신저로 전달하세요.');
   } catch (e) {
-    setStatus('이 브라우저는 공유를 지원하지 않습니다. 이미지 저장 버튼을 이용해 주세요.');
+    setStatus('이 브라우저는 공유를 지원하지 않습니다. QR 이미지 저장을 이용해 주세요.');
   }
 });
 
-// ---- 앱 설치(PWA): QR 우상단 [📱 설치] 버튼 ----
-var installBtn = document.getElementById('installBtn');
+/* ---------- 앱 설치(PWA) ---------- */
+var installBtn = $('installBtn');
 var deferredPrompt = null;
-
-// Chrome이 설치를 지원하면 설치창을 쓸 수 있게 준비
-window.addEventListener('beforeinstallprompt', function (e) {
-  e.preventDefault();
-  deferredPrompt = e;
-  if (isStandalone()) installBtn.style.display = 'none';   // 이미 앱으로 실행 중이면 숨김
-});
-window.addEventListener('appinstalled', function () {
-  deferredPrompt = null;
-  installBtn.style.display = 'none';   // 설치 완료 후 버튼 제거
-  setStatus('✅ 홈 화면에 "연락처QR" 앱이 설치되었습니다.');
-});
 
 function isStandalone() {
   return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }
 
-// 클릭 시 Chrome의 실제 설치 확인창을 띄움 (자체 팝업 없음).
-// 카톡 인앱 브라우저 등 미지원 환경에서는 큰 팝업 대신 짧은 안내 문구만 표시.
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (isStandalone()) installBtn.style.display = 'none';
+});
+window.addEventListener('appinstalled', function () {
+  deferredPrompt = null;
+  installBtn.style.display = 'none';
+  setStatus('✅ 홈 화면에 "연락처QR" 앱이 설치되었습니다.');
+});
+
 installBtn.addEventListener('click', async function () {
   if (isStandalone()) return;
   if (!deferredPrompt) {
@@ -264,10 +328,7 @@ installBtn.addEventListener('click', async function () {
   try {
     deferredPrompt.prompt();
     var choice = await deferredPrompt.userChoice;
-    if (choice && choice.outcome === 'accepted') {   // 완료 안내는 appinstalled에서
-      installBtn.style.display = 'none';
-      return;
-    }
+    if (choice && choice.outcome === 'accepted') { installBtn.style.display = 'none'; return; }
     deferredPrompt = null;
     setStatus('설치를 취소했습니다. 다시 설치하려면 새로고침해 주세요.');
   } catch (_) { deferredPrompt = null; }
