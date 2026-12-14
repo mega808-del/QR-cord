@@ -10,178 +10,382 @@
 <title>연락처 QR코드 생성기</title>
 <style>
   :root {
-    --bg: #f4f6fb; --card: #ffffff; --text: #1c2333; --sub: #66708a;
-    --accent: #3b6cf6; --accent-press: #2f55c9; --border: #dfe4f0; --soft: #f7f9ff;
+    --bg-a: #f7f9ff; --bg-b: #eaeffb;
+    --card: #ffffff; --card-2: #fbfcff;
+    --text: #141a28; --sub: #646f88;
+    --accent: #3b6cf6; --accent-2: #2b4fd0; --accent-3: #6d95ff;
+    --border: #e3e9f6; --soft: #f2f6ff;
+    --field-a: #f6f8fd; --field-b: #ffffff;
+    --ring: rgba(59, 108, 246, .18);
+    --bevel: rgba(255, 255, 255, .92);
+    --sh-1: 0 1px 2px rgba(18, 28, 56, .06);
+    --sh-2: 0 12px 26px -14px rgba(18, 28, 56, .30);
+    --sh-3: 0 30px 60px -34px rgba(18, 28, 56, .38);
+    --glass: linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,0));
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #12151d; --card: #1c212e; --text: #eef1f8; --sub: #9aa3bd;
-      --border: #2c3346; --soft: #171b26;
+      --bg-a: #12172a; --bg-b: #0a0e19;
+      --card: #1b2233; --card-2: #161c2b;
+      --text: #eef2fb; --sub: #a3adc6;
+      --border: #2b3448; --soft: #1f2637;
+      --field-a: #161c2a; --field-b: #1b2231;
+      --ring: rgba(109, 149, 255, .28);
+      --bevel: rgba(255, 255, 255, .10);
+      --sh-1: 0 1px 2px rgba(0, 0, 0, .5);
+      --sh-2: 0 12px 26px -14px rgba(0, 0, 0, .7);
+      --sh-3: 0 30px 60px -30px rgba(0, 0, 0, .8);
+      --glass: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0));
     }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
   body {
-    margin: 0; padding: 22px 16px 40px; background: var(--bg); color: var(--text);
+    margin: 0; padding: 20px 16px 44px; color: var(--text);
+    background:
+      radial-gradient(900px 520px at 8% -10%, rgba(120, 160, 255, .30), transparent 62%),
+      radial-gradient(760px 460px at 104% 2%, rgba(150, 130, 255, .22), transparent 60%),
+      radial-gradient(600px 400px at 50% 108%, rgba(59, 108, 246, .14), transparent 65%),
+      linear-gradient(180deg, var(--bg-a) 0%, var(--bg-b) 100%);
+    background-attachment: fixed;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic",
-                 "Apple SD Gothic Neo", sans-serif;
-    display: flex; justify-content: center;
+                 "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    display: flex; justify-content: center; min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-color-scheme: dark) {
+    body {
+      background:
+        radial-gradient(900px 520px at 8% -10%, rgba(38, 68, 150, .55), transparent 62%),
+        radial-gradient(760px 460px at 104% 2%, rgba(88, 60, 160, .34), transparent 60%),
+        linear-gradient(180deg, var(--bg-a) 0%, var(--bg-b) 100%);
+    }
   }
   .wrap { width: 100%; max-width: 430px; }
-  h1 { font-size: 22px; margin: 8px 0 6px; letter-spacing: -.2px; }
-  .desc { color: var(--sub); font-size: 13.5px; line-height: 1.55; margin: 0 0 16px; word-break: keep-all; }
+
+  /* ---------- 헤더 ---------- */
+  .apphead { display: flex; align-items: flex-start; gap: 12px; margin: 4px 2px 16px; }
+  .appicon {
+    width: 46px; height: 46px; border-radius: 14px; flex: 0 0 auto;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 2px 4px rgba(18,28,56,.14), 0 12px 24px -12px rgba(43,79,208,.75);
+  }
+  h1 { font-size: 20px; margin: 0 0 3px; letter-spacing: -.3px; font-weight: 800; }
+  .desc { color: var(--sub); font-size: 12.5px; line-height: 1.5; margin: 0; word-break: keep-all; }
+
+  /* ---------- 카드 ---------- */
   .card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-    padding: 20px; box-shadow: 0 4px 14px rgba(20, 30, 60, .06);
+    position: relative; overflow: hidden;
+    background: linear-gradient(180deg, var(--card) 0%, var(--card-2) 100%);
+    border: 1px solid var(--border); border-radius: 24px;
+    padding: 20px 18px 18px;
+    box-shadow: inset 0 1px 0 var(--bevel), var(--sh-1), var(--sh-2), var(--sh-3);
   }
-  label { display: block; font-size: 13px; font-weight: 700; margin: 16px 0 6px; }
+  .card::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--bevel), transparent);
+  }
+  .card::after {
+    content: ''; position: absolute; width: 220px; height: 220px; right: -80px; top: -120px;
+    border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, rgba(109,149,255,.20), transparent 70%);
+  }
+
+  /* ---------- 입력 ---------- */
+  label { display: block; font-size: 12.5px; font-weight: 800; margin: 15px 0 7px; letter-spacing: -.1px; }
   label:first-child { margin-top: 0; }
-  .hint { font-weight: 500; color: var(--sub); font-size: 11.5px; }
+  .hint { font-weight: 600; color: var(--sub); font-size: 11px; margin-left: 6px; }
   input {
-    width: 100%; padding: 13px 14px; font-size: 16px; color: var(--text);
-    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
-    outline: none; font-family: inherit;
+    width: 100%; padding: 14px 15px; font-size: 16px; color: var(--text);
+    background: linear-gradient(180deg, var(--field-a), var(--field-b));
+    border: 1px solid var(--border); border-radius: 14px; outline: none;
+    font-family: inherit;
+    box-shadow: inset 0 2px 4px rgba(18, 28, 56, .06), 0 1px 0 var(--bevel);
+    transition: border-color .15s, box-shadow .15s;
   }
-  input:focus { border-color: var(--accent); }
-  input::placeholder { color: var(--sub); opacity: .75; }
-  button {
-    width: 100%; margin-top: 18px; padding: 15px; font-size: 16px; font-weight: 700;
-    color: #fff; background: var(--accent); border: none; border-radius: 10px;
-    cursor: pointer; font-family: inherit;
-  }
-  button:active { background: var(--accent-press); }
-  button:disabled { opacity: .55; cursor: wait; }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--ring), inset 0 2px 4px rgba(18,28,56,.03); }
+  input::placeholder { color: var(--sub); opacity: .7; }
 
-  /* 선택 정보 접기/펼치기 */
+  /* ---------- 3D 버튼 ---------- */
+  button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+  .btn {
+    position: relative; display: flex; align-items: center; justify-content: center; gap: 7px;
+    width: 100%; padding: 15px 12px; font-size: 15.5px; font-weight: 800; letter-spacing: -.2px;
+    color: #fff; border-radius: 15px;
+    background: linear-gradient(180deg, #5c88ff 0%, var(--accent) 46%, var(--accent-2) 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(0,0,0,.16),
+                0 1px 2px rgba(18,28,56,.20), 0 12px 22px -12px rgba(43,79,208,.85);
+    transition: transform .07s ease, box-shadow .12s ease, filter .12s ease;
+  }
+  .btn:active {
+    transform: translateY(2px) scale(.995); filter: saturate(1.05);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.30), inset 0 3px 8px rgba(8,18,48,.30),
+                0 1px 2px rgba(18,28,56,.14), 0 4px 10px -8px rgba(43,79,208,.6);
+  }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn.ghost {
+    color: var(--accent-2); border: 1px solid var(--border);
+    background: linear-gradient(180deg, #ffffff, #f2f6ff 92%);
+    box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(18,28,56,.04),
+                0 1px 2px rgba(18,28,56,.07), 0 10px 20px -14px rgba(18,28,56,.45);
+  }
+  .btn.ghost:active {
+    transform: translateY(2px);
+    background: linear-gradient(180deg, #eef3ff, #e6edff);
+    box-shadow: inset 0 3px 7px rgba(18,28,56,.12), 0 1px 1px rgba(18,28,56,.06);
+  }
+  .btn.small { padding: 12px 8px; font-size: 13.5px; border-radius: 13px; }
+  .btn.pinned {
+    color: #8a5a00; border-color: #f0cf92;
+    background: linear-gradient(180deg, #fffdf6, #fff1cf 92%);
+    box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(140,90,0,.14), 0 10px 18px -14px rgba(140,90,0,.7);
+  }
+
+  /* 선택 정보 토글 */
   #moreToggle {
-    margin-top: 14px; padding: 11px; font-size: 13.5px; font-weight: 700;
-    color: var(--accent); background: transparent;
-    border: 1.5px dashed var(--border); border-radius: 10px;
+    width: 100%; margin-top: 15px; padding: 12px; font-size: 13px; font-weight: 800;
+    color: var(--accent); border-radius: 13px; border: 1.5px dashed var(--border);
+    background: linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0));
+    box-shadow: inset 0 1px 0 var(--bevel);
   }
-  #moreToggle:active { background: var(--soft); }
-  #moreFields { animation: fade .18s ease-out; }
-  @keyframes fade { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+  #moreToggle:active { background: var(--soft); box-shadow: inset 0 2px 5px rgba(18,28,56,.09); }
+  #moreFields { animation: fade .2s ease-out; }
+  @keyframes fade { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  #genBtn { margin-top: 18px; }
 
-  #result { display: none; margin-top: 22px; text-align: center;
-    border-top: 1px solid var(--border); padding-top: 22px; }
+  /* 수정 중 바 */
+  .editbar {
+    display: flex; align-items: center; gap: 8px; margin: -2px 0 14px; padding: 10px 12px;
+    border-radius: 13px; font-size: 12.5px; font-weight: 800; color: #8a5a00;
+    background: linear-gradient(180deg, #fffdf4, #fff3d6);
+    border: 1px solid #f2d69c; box-shadow: inset 0 1px 0 #fff;
+  }
+  .editbar span { flex: 1; word-break: keep-all; }
+  .editbar button {
+    flex: 0 0 auto; padding: 6px 11px; font-size: 11.5px; font-weight: 800; border-radius: 999px;
+    color: #8a5a00; background: #fff; border: 1px solid #edd7a8;
+    box-shadow: 0 1px 2px rgba(140,90,0,.16);
+  }
+  .editbar button:active { transform: translateY(1px); box-shadow: inset 0 2px 4px rgba(140,90,0,.14); }
+
+  /* ---------- 결과 ---------- */
+  #result { display: none; margin-top: 20px; border-top: 1px solid var(--border); padding-top: 18px; }
+
+  .badgeRow {
+    display: flex; align-items: center; gap: 11px; text-align: left; padding: 11px 12px;
+    border-radius: 18px; border: 1px solid var(--border);
+    background: linear-gradient(135deg, #f5f9ff 0%, #ffffff 60%, #f8faff 100%);
+    box-shadow: inset 0 1px 0 var(--bevel), 0 2px 4px rgba(18,28,56,.05), 0 14px 26px -20px rgba(18,28,56,.7);
+  }
+  .avatar {
+    width: 46px; height: 46px; flex: 0 0 auto; border-radius: 15px; display: grid; place-items: center;
+    font-size: 19px; font-weight: 800; color: #fff; letter-spacing: -.5px;
+    background: linear-gradient(160deg, #7ba0ff 0%, var(--accent) 52%, var(--accent-2) 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(0,0,0,.15),
+                0 6px 14px -8px rgba(43,79,208,.9);
+  }
+  .badgeInfo { flex: 1; min-width: 0; }
+  .who { font-size: 17px; font-weight: 800; letter-spacing: -.3px; word-break: keep-all; line-height: 1.25; }
+  .sub { color: var(--sub); font-size: 12.5px; margin-top: 2px; word-break: keep-all; }
+  .pinChip {
+    flex: 0 0 auto; font-size: 11px; font-weight: 800; color: #8a5a00; padding: 5px 9px; border-radius: 999px;
+    background: linear-gradient(180deg, #fff9e8, #ffe9b7); border: 1px solid #f1d391;
+    box-shadow: inset 0 1px 0 #fff, 0 3px 8px -5px rgba(140,90,0,.8);
+  }
+
+  /* 3D QR 액자 */
+  .qrTray {
+    position: relative; width: min(250px, 84%); margin: 16px auto 2px; padding: 13px 13px 11px;
+    border-radius: 26px; border: 1px solid #e6ecfa;
+    background: linear-gradient(180deg, #ffffff 0%, #eef3ff 100%);
+    box-shadow: inset 0 1px 0 #fff, inset 0 -2px 7px rgba(18,28,56,.07),
+                0 2px 4px rgba(18,28,56,.06), 0 22px 40px -22px rgba(18,28,56,.55);
+  }
+  .qrTray::before {
+    content: ''; position: absolute; inset: -10px; border-radius: 34px; z-index: -1;
+    background: radial-gradient(circle at 50% 20%, rgba(109,149,255,.35), transparent 68%);
+    filter: blur(2px);
+  }
+  .qrTray::after {
+    content: ''; position: absolute; inset: 0; border-radius: 26px; pointer-events: none;
+    background: linear-gradient(150deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 45%);
+  }
   #qrimg {
-    width: 232px; height: 232px; border-radius: 12px;
-    border: 1px solid var(--border); background: #fff;
+    display: block; width: 100%; height: auto; border-radius: 15px; background: #fff;
+    box-shadow: 0 1px 0 #fff, 0 8px 18px -12px rgba(18,28,56,.6);
   }
-  .who { font-size: 18px; font-weight: 800; margin: 12px 0 2px; word-break: keep-all; }
-  .sub { color: var(--sub); font-size: 13.5px; margin: 0 0 2px; }
-  .tel { color: var(--sub); font-size: 14px; margin: 0 0 10px; letter-spacing: .2px; }
+  .scanHint {
+    position: relative; z-index: 1; margin-top: 9px; font-size: 11px; font-weight: 700;
+    color: var(--sub); letter-spacing: -.1px;
+  }
+
+  /* 핵심 정보 */
+  .tel {
+    margin: 14px 0 0; font-size: 16.5px; font-weight: 800; letter-spacing: .2px;
+    color: var(--text);
+  }
+  .tel::before { content: '📱 '; font-size: 13px; }
   .memo {
-    margin: 10px 0 0; padding: 10px 12px; font-size: 13px; line-height: 1.5;
-    color: var(--sub); background: var(--soft); border-radius: 10px;
-    text-align: left; word-break: keep-all;
+    margin: 10px 0 0; padding: 11px 13px; font-size: 12.5px; line-height: 1.55;
+    color: var(--sub); background: var(--soft); border-radius: 13px; text-align: left;
+    border: 1px solid var(--border); box-shadow: inset 0 1px 3px rgba(18,28,56,.05);
+    word-break: keep-all;
   }
+
+  /* 계좌 복사 바 */
   .acct {
-    display: flex; align-items: center; gap: 8px; justify-content: space-between;
-    margin: 10px 0 0; padding: 10px 12px; background: var(--soft); border-radius: 10px;
-    font-size: 13.5px; text-align: left;
+    display: flex; align-items: center; gap: 9px; justify-content: space-between;
+    margin: 11px 0 0; padding: 10px 10px 10px 14px; border-radius: 15px; text-align: left;
+    background: linear-gradient(180deg, #f8fbff, #edf3ff);
+    border: 1px solid #e2eaf9; box-shadow: inset 0 2px 6px rgba(18,28,56,.06);
   }
-  .acct .num { font-weight: 700; letter-spacing: .2px; word-break: break-all; }
-  .acct .lbl { color: var(--sub); font-size: 12px; margin-right: 6px; }
+  .acct .lbl { color: var(--sub); font-size: 11.5px; font-weight: 800; margin-right: 7px; }
+  .acct .num { font-weight: 800; letter-spacing: .2px; word-break: break-all; font-size: 13.5px; }
   .acct button {
-    width: auto; margin: 0; flex: 0 0 auto; padding: 7px 12px; font-size: 12.5px;
-    border-radius: 999px;
+    flex: 0 0 auto; padding: 8px 12px; font-size: 12px; font-weight: 800; border-radius: 999px;
+    color: #fff; background: linear-gradient(180deg, #5c88ff, var(--accent-2));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 1px 2px rgba(18,28,56,.2), 0 8px 14px -9px rgba(43,79,208,.9);
   }
-  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .acct button:active { transform: translateY(2px); box-shadow: inset 0 2px 5px rgba(8,18,48,.3); }
+
+  /* 액션 */
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 14px; }
   .actions .full { grid-column: 1 / -1; }
-  .abtn {
-    margin: 0; padding: 13px 6px; font-size: 13.5px; font-weight: 700; border-radius: 10px;
-    line-height: 1.2; word-break: keep-all;
+  .actions.secondary { margin-top: 9px; }
+  .secLabel {
+    display: flex; align-items: center; gap: 6px; margin: 18px 2px 8px;
+    font-size: 11.5px; font-weight: 800; color: var(--sub); letter-spacing: .2px;
   }
-  .abtn.primary { color: #fff; background: var(--accent); }
-  .abtn.primary:active { background: var(--accent-press); }
-  .abtn.ghost { color: var(--accent); background: transparent; border: 1.5px solid var(--accent); }
-  .abtn.ghost:active { background: var(--soft); }
+  .secLabel::before { content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: linear-gradient(180deg, var(--accent-3), var(--accent-2));
+    box-shadow: 0 0 0 3px rgba(59,108,246,.14); }
 
-  #status { margin-top: 14px; font-size: 13.5px; min-height: 20px; color: var(--sub); word-break: keep-all; }
-  .error { color: #e5484d !important; font-weight: 600; }
-  .ok { color: #2fa96e !important; font-weight: 600; }
+  #status { margin-top: 13px; font-size: 13px; min-height: 18px; color: var(--sub); word-break: keep-all; overflow-wrap: anywhere; }
+  .error { color: #e5484d !important; font-weight: 700; }
+  .ok { color: #17a06a !important; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { .ok { color: #4fcf9b !important; } .error { color: #ff7b80 !important; } }
 
-  /* 최근 보관한 내 QR */
-  #recentSection { margin-top: 22px; }
-  .secTitle { font-size: 14px; font-weight: 800; margin: 0 0 10px 2px; color: var(--sub); }
-  .recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  .ritem { display: flex; align-items: stretch; gap: 8px; }
+  /* 최근 목록 */
+  #recentSection { margin-top: 24px; }
+  .secTitle { font-size: 13px; font-weight: 800; margin: 0 0 10px 3px; color: var(--sub);
+    display: flex; align-items: center; gap: 6px; }
+  .secTitle::before { content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: linear-gradient(180deg, var(--accent-3), var(--accent-2));
+    box-shadow: 0 0 0 3px rgba(59,108,246,.14); }
+  .recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+  .ritem { display: flex; align-items: stretch; gap: 7px; }
   .rload {
-    flex: 1; margin: 0; padding: 11px 13px; text-align: left; color: var(--text);
-    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    flex: 1; min-width: 0; margin: 0; padding: 12px 13px; text-align: left; color: var(--text);
+    background: linear-gradient(180deg, var(--card), var(--card-2));
+    border: 1px solid var(--border); border-radius: 16px;
     display: flex; flex-direction: column; gap: 1px; font-weight: 400;
+    box-shadow: inset 0 1px 0 var(--bevel), 0 1px 2px rgba(18,28,56,.05), 0 12px 22px -20px rgba(18,28,56,.8);
+    transition: transform .07s ease, box-shadow .12s ease;
   }
-  .rload:active { background: var(--soft); }
-  .rname { font-size: 14.5px; font-weight: 800; }
-  .rmeta { font-size: 12px; color: var(--sub); }
-  .rphone { font-size: 12.5px; color: var(--sub); letter-spacing: .2px; }
-  .rdel {
-    flex: 0 0 auto; width: 42px; margin: 0; padding: 0; font-size: 14px;
-    color: var(--sub); background: transparent; border: 1px solid var(--border);
-    border-radius: 12px;
+  .rload:active { transform: translateY(2px); box-shadow: inset 0 2px 6px rgba(18,28,56,.10); }
+  .rname { font-size: 14px; font-weight: 800; letter-spacing: -.2px; }
+  .rmeta { font-size: 11.5px; color: var(--sub); }
+  .rphone { font-size: 12px; color: var(--sub); letter-spacing: .2px; }
+  .rpbtn {
+    flex: 0 0 auto; width: 42px; margin: 0; padding: 0; font-size: 17px; line-height: 1;
+    color: var(--sub); border: 1px solid var(--border); border-radius: 14px;
+    background: linear-gradient(180deg, var(--card), var(--card-2));
+    box-shadow: inset 0 1px 0 var(--bevel), 0 1px 2px rgba(18,28,56,.06), 0 10px 18px -16px rgba(18,28,56,.8);
   }
-  .rdel:active { background: #ffe9ea; color: #e5484d; }
-  .rpin {
-    flex: 0 0 auto; width: 42px; margin: 0; padding: 0; font-size: 17px;
-    color: var(--sub); background: transparent; border: 1px solid var(--border);
-    border-radius: 12px; line-height: 1;
+  .rpbtn:active { transform: translateY(2px); box-shadow: inset 0 2px 6px rgba(18,28,56,.12); }
+  .rpbtn.rdel:active { background: #ffe9ea; color: #e5484d; }
+  .rpbtn.on {
+    color: #b87700; border-color: #f0cb85;
+    background: linear-gradient(180deg, #fffdf6, #ffeab9);
+    box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(140,90,0,.16), 0 10px 16px -14px rgba(140,90,0,.9);
   }
-  .rpin.on { color: #d98a00; border-color: #f0c979; background: #fff8e7; }
-  @media (prefers-color-scheme: dark) {
-    .rpin.on { color: #f5c46b; border-color: #6b5a2e; background: #292317; }
-  }
-  .ritem.pinned .rload { border-color: #f0c979; }
-  .abtn.pinned { color: #c47d00; background: #fff8e7; border-color: #f0c979; }
-  @media (prefers-color-scheme: dark) {
-    .abtn.pinned { color: #f5c46b; background: #292317; border-color: #6b5a2e; }
-  }
-  .empty { font-size: 13px; color: var(--sub); }
+  .ritem.pinned .rload { border-color: #f0cb85; }
 
   #newBtn { display: none; }
   #installBtn {
-    display: block; width: auto; margin: 14px auto 0; padding: 8px 16px;
-    font-size: 13px; font-weight: 700; color: var(--accent);
-    background: transparent; border: 1.5px solid var(--accent);
-    border-radius: 999px;
+    display: block; width: auto; margin: 16px auto 0; padding: 9px 17px;
+    font-size: 12.5px; font-weight: 800; color: var(--accent-2);
+    border-radius: 999px; border: 1px solid var(--border);
+    background: linear-gradient(180deg, #ffffff, #f2f6ff);
+    box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(18,28,56,.06), 0 10px 18px -16px rgba(18,28,56,.8);
   }
-  #installBtn:active { background: var(--accent); color: #fff; }
+  #installBtn:active { transform: translateY(2px); box-shadow: inset 0 2px 6px rgba(18,28,56,.1); }
 
-  /* 설치한 앱(standalone): 내 QR 보기 중심 */
-  .standalone #title, .standalone #desc, .standalone #installBtn { display: none; }
+  /* 설치한 앱(standalone): 내 명함 중심 */
+  .standalone .apphead { display: none; }
+  .standalone #installBtn { display: none; }
   .standalone #qrform { display: none; }
   .standalone.showForm #qrform { display: block; }
-  .standalone #newBtn { display: block; background: transparent; color: var(--accent);
-    border: 1.5px solid var(--accent); margin-top: 14px; padding: 12px; font-size: 14px; }
+  .standalone #newBtn {
+    display: block; position: relative; margin-top: 14px; padding: 13px; font-size: 14px; font-weight: 800;
+    color: var(--accent-2); border-radius: 14px; border: 1px solid var(--border);
+    background: linear-gradient(180deg, #ffffff, #f2f6ff);
+    box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(18,28,56,.06);
+  }
+  .standalone #newBtn:active { transform: translateY(2px); box-shadow: inset 0 2px 6px rgba(18,28,56,.1); }
   .standalone #recentSection { margin: 0 0 18px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
   .standalone #result { margin-top: 0; border-top: none; padding-top: 0; }
 
   /* 토스트 */
   .toast {
-    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 14px);
-    max-width: 88vw; padding: 11px 18px; border-radius: 999px;
-    background: rgba(24, 30, 46, .93); color: #fff; font-size: 13.5px; font-weight: 600;
+    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 16px);
+    max-width: 88vw; padding: 12px 18px; border-radius: 999px;
+    background: linear-gradient(180deg, rgba(32,40,62,.96), rgba(18,24,40,.96));
+    color: #fff; font-size: 13px; font-weight: 700; text-align: center;
     opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s;
-    z-index: 50; word-break: keep-all; text-align: center;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 12px 30px -12px rgba(0,0,0,.7);
+    z-index: 50; word-break: keep-all;
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-color-scheme: dark) {
+    .badgeRow { background: linear-gradient(135deg, #1d2536, #1a2130 60%, #1b2333); }
+    .qrTray { background: linear-gradient(180deg, #232c40, #1a2131); border-color: #2d374d;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -2px 7px rgba(0,0,0,.45),
+                  0 2px 4px rgba(0,0,0,.4), 0 22px 40px -22px rgba(0,0,0,.85); }
+    .qrTray::before { background: radial-gradient(circle at 50% 20%, rgba(59,108,246,.34), transparent 70%); }
+    .qrTray::after { background: linear-gradient(150deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 42%); }
+    #moreToggle { color: #9fb9ff; border-color: var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+    #moreToggle:active { background: rgba(255,255,255,.10); }
+    .acct { background: linear-gradient(180deg, #1d2434, #191f2d); border-color: #2a3346; }
+    .editbar { background: linear-gradient(180deg, #2a2416, #241f12); border-color: #5b4a22; color: #f0c979; }
+    .editbar button { background: #1d1a10; border-color: #5b4a22; color: #f0c979; }
+    .pinChip { color: #f0c979; background: linear-gradient(180deg, #2c2617, #241f12); border-color: #5b4a22; }
+    .btn.pinned { color: #f0c979; background: linear-gradient(180deg, #2c2617, #241f12); border-color: #5b4a22; }
+    .btn.ghost { color: #9fb9ff; background: linear-gradient(180deg, #212a3d, #1b2331); }
+    .btn.ghost:active { background: linear-gradient(180deg, #1a2231, #161d29); }
+    input { color: var(--text); }
+    #installBtn, .standalone #newBtn { color: #9fb9ff; background: linear-gradient(180deg, #212a3d, #1b2331); }
+    .rpbtn.on { color: #f0c979; background: linear-gradient(180deg, #2c2617, #241f12); border-color: #5b4a22; }
+    .ritem.pinned .rload { border-color: #5b4a22; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1 id="title">📇 연락처 QR코드 생성기</h1>
-  <p class="desc" id="desc">이름과 번호만 넣어도 되고, 회사·직함·메모·계좌는 필요할 때만 추가하세요. QR을 스캔하면 연락처로 저장됩니다. (갤럭시/아이폰 공용)</p>
+  <header class="apphead">
+    <img class="appicon" src="icon-192.png" alt="">
+    <div>
+      <h1 id="title">연락처 QR코드</h1>
+      <p class="desc" id="desc">이름과 번호만 넣어도 되고, 회사·직함·메모·계좌는 필요할 때만. 만든 명함은 언제든 수정할 수 있어요.</p>
+    </div>
+  </header>
 
   <div class="card" id="card">
+    <div class="editbar" id="editBar" hidden>
+      <span id="editBarText">✏️ 수정 중</span>
+      <button type="button" id="editCancel">취소</button>
+    </div>
+
     <!-- 핵심 입력: 표시 이름 + 휴대폰 번호 -->
     <form id="qrform">
       <label for="name">표시 이름 <span class="hint">본명·닉네임·상호 모두 가능</span></label>
       <input id="name" placeholder="예: 김피클 / 피클상회" maxlength="30" required autocomplete="name">
 
       <label for="phone">휴대폰 번호</label>
-      <input id="phone" placeholder="예: 010-1234-5678" maxlength="20" required inputmode="tel" autocomplete="tel">
+      <input id="phone" type="text" placeholder="예: 010-1234-5678" maxlength="20" required autocomplete="tel">
 
-      <button type="button" id="moreToggle" aria-expanded="false" aria-controls="moreFields">＋ 회사·직함·메모·계좌 추가</button>
       <div id="moreFields" hidden>
         <label for="org">회사 / 소속</label>
         <input id="org" placeholder="예: 피클상회" maxlength="40" autocomplete="organization">
@@ -193,30 +397,49 @@
         <input id="memo" placeholder="예: 주문은 문자로 부탁드려요" maxlength="60">
 
         <label for="acct">계좌번호</label>
-        <input id="acct" placeholder="예: 1002-345-678901" maxlength="40" inputmode="numeric">
+        <input id="acct" type="text" placeholder="예: 1002-345-678901" maxlength="40">
       </div>
 
-      <button type="submit" id="genBtn">QR코드 생성</button>
+      <button type="button" id="moreToggle" aria-expanded="false" aria-controls="moreFields">＋ 회사·직함·메모·계좌 추가</button>
+      <button type="submit" class="btn" id="genBtn">QR코드 생성</button>
     </form>
 
     <!-- 생성 결과 -->
     <div id="result">
-      <img id="qrimg" alt="연락처 QR코드">
-      <div class="who" id="who"></div>
-      <div class="sub" id="sub" hidden></div>
-      <div class="tel" id="tel"></div>
-      <div class="memo" id="memoBox" hidden></div>
-      <div class="acct" id="acctRow" hidden>
-        <span><span class="lbl">계좌</span><span class="num" id="acctNum"></span></span>
-        <button type="button" class="abtn ghost" id="copyAcctBtn" aria-label="계좌번호 복사" title="계좌번호 복사">📋 복사</button>
+      <div class="badgeRow">
+        <div class="avatar" id="avatar">📇</div>
+        <div class="badgeInfo">
+          <div class="who" id="who"></div>
+          <div class="sub" id="sub" hidden></div>
+        </div>
+        <span class="pinChip" id="pinChip" hidden>⭐ 내 명함</span>
       </div>
 
+      <div class="qrTray">
+        <img id="qrimg" alt="연락처 QR코드">
+        <div class="scanHint">카메라로 스캔하면 연락처에 저장됩니다</div>
+      </div>
+
+      <div class="tel" id="tel"></div>
+      <div class="memo" id="memoBox" hidden></div>
+
+      <div class="acct" id="acctRow" hidden>
+        <span><span class="lbl">계좌</span><span class="num" id="acctNum"></span></span>
+        <button type="button" id="copyAcctBtn" aria-label="계좌번호 복사" title="계좌번호 복사">📋 복사</button>
+      </div>
+
+      <div class="secLabel">바로 보내기</div>
       <div class="actions">
-        <button type="button" class="abtn primary full" id="vcfBtn">📇 연락처 바로 저장 (.vcf)</button>
-        <button type="button" class="abtn ghost full" id="pngBtn">🖼️ 명함 이미지 저장 (PNG)</button>
-        <button type="button" class="abtn ghost" id="downloadBtn">⬇️ QR 이미지 저장</button>
-        <button type="button" class="abtn ghost" id="shareBtn">🔗 공유 / 링크 복사</button>
-        <button type="button" class="abtn ghost full" id="pinBtn">☆ 내 기본 명함으로 고정</button>
+        <button type="button" class="btn full" id="vcfBtn">📇 연락처 바로 저장 (.vcf)</button>
+        <button type="button" class="btn ghost full" id="pngBtn">🖼️ 명함 이미지 저장 (PNG)</button>
+        <button type="button" class="btn ghost small" id="downloadBtn">⬇️ QR 이미지</button>
+        <button type="button" class="btn ghost small" id="shareBtn">🔗 공유 / 복사</button>
+      </div>
+
+      <div class="secLabel">내 명함 관리</div>
+      <div class="actions secondary">
+        <button type="button" class="btn ghost small" id="pinBtn" aria-pressed="false">☆ 내 명함 고정</button>
+        <button type="button" class="btn ghost small" id="editBtn">✏️ 수정하기</button>
       </div>
     </div>
 
@@ -241,6 +464,7 @@ var cardEl = $('card');
 
 var current = null;          // { n, t, o, ti, m, a }
 var currentDataUrl = null;
+var editingKey = null;       // 수정 중인 기존 명함의 { n, t }
 
 var SHARE_BASE = 'https://mega808-del.github.io/QR-cord/share.html?p=';
 var KEY_RECENT = 'contactqr.recent';
@@ -289,12 +513,43 @@ function togglePin(d) {
 }
 
 function updatePinBtn() {
-  var b = $('pinBtn');
-  if (!b) return;
   var on = isPinned(current);
-  b.textContent = on ? '★ 내 기본 명함 · 고정 해제' : '☆ 내 기본 명함으로 고정';
-  b.classList.toggle('pinned', on);
-  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  var b = $('pinBtn');
+  if (b) {
+    b.textContent = on ? '★ 내 명함 고정됨' : '☆ 내 명함 고정';
+    b.classList.toggle('pinned', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  var chip = $('pinChip');
+  if (chip) chip.hidden = !on;
+}
+
+/* ---------- ✏️ 수정 모드 ---------- */
+function setEditing(key) {
+  editingKey = key || null;
+  var bar = $('editBar');
+  if (bar) bar.hidden = !editingKey;
+  if (editingKey) {
+    var t = $('editBarText');
+    if (t) t.textContent = '✏️ "' + editingKey.n + '" 명함 수정 중';
+    genBtn.textContent = '💾 수정 내용 저장';
+    $('editBtn').classList.add('pinned');
+  } else {
+    genBtn.textContent = 'QR코드 생성';
+    $('editBtn').classList.remove('pinned');
+  }
+}
+
+function startEdit(d) {
+  if (!d) return;
+  setEditing({ n: d.n, t: d.t });
+  fillForm(d);
+  openMore(!!(d.o || d.ti || d.m || d.a));
+  showForm(true);
+  result.style.display = 'none';
+  setStatus('✏️ 내용을 고친 뒤 저장을 누르면 같은 명함이 그대로 바뀝니다.', '');
+  try { $('editBar').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+  $('name').focus({ preventScroll: true });
 }
 
 /* ---------- 입력/표시 ---------- */
@@ -316,6 +571,7 @@ function readForm() {
 }
 
 function fillForm(d) {
+  d = d || {};
   $('name').value = d.n || '';
   $('phone').value = Core.formatPhone(d.t || '');
   $('org').value = d.o || '';
@@ -323,6 +579,7 @@ function fillForm(d) {
   $('memo').value = d.m || '';
   $('acct').value = d.a || '';
   if (d.o || d.ti || d.m || d.a) openMore(true);
+  updatePinBtn();
 }
 
 function validate(d) {
@@ -345,6 +602,7 @@ async function render(d) {
 
   qrimg.src = dataUrl;
   $('who').textContent = d.n;
+  $('avatar').textContent = (d.n || '📇').trim().charAt(0) || '📇';
 
   var s = [d.o, d.ti].filter(Boolean).join(' · ');
   $('sub').textContent = s;
@@ -379,12 +637,19 @@ function saveRecent(list) {
   try { localStorage.setItem(KEY_RECENT, JSON.stringify(list.slice(0, MAX_RECENT))); } catch (_) {}
 }
 
-function remember(d) {
-  var list = loadRecent().filter(function (x) { return !(x.n === d.n && x.t === d.t); });
+/* 새 명함 저장 · 수정 저장(replaceKey 가 있으면 그 항목을 덮어씀) */
+function upsertRecent(d, replaceKey) {
+  var list = loadRecent();
+  if (replaceKey) {
+    list = list.filter(function (x) { return !(x.n === replaceKey.n && x.t === replaceKey.t); });
+  }
+  list = list.filter(function (x) { return !(x.n === d.n && x.t === d.t); });
   list.unshift({ n: d.n, t: d.t, o: d.o || '', ti: d.ti || '', m: d.m || '', a: d.a || '', ts: Date.now() });
   saveRecent(list);
   renderRecent();
 }
+
+function remember(d) { upsertRecent(d, null); }
 
 function removeCard(item) {
   var list = loadRecent().filter(function (x) { return !(x.n === item.n && x.t === item.t); });
@@ -392,7 +657,7 @@ function removeCard(item) {
   var wasPinned = isPinned(item);
   if (wasPinned) savePin(null);          // 지운 명함이 고정본이면 함께 해제
   renderRecent();
-  Core.toast('"' + item.n + '" QR을 지웠습니다' + (wasPinned ? ' (기본 명함 고정도 해제)' : ''));
+  Core.toast('"' + item.n + '" QR을 지웠습니다' + (wasPinned ? ' (내 명함 고정도 해제)' : ''));
   if (!list.length && isStandalone()) showForm(true);
 }
 
@@ -433,15 +698,15 @@ function renderRecent() {
 
     var pin = document.createElement('button');
     pin.type = 'button';
-    pin.className = 'rpin' + (isPinned(item) ? ' on' : '');
+    pin.className = 'rpbtn' + (isPinned(item) ? ' on' : '');
     pin.textContent = isPinned(item) ? '★' : '☆';
-    pin.setAttribute('aria-label', item.n + (isPinned(item) ? ' 기본 명함 고정 해제' : ' 기본 명함으로 고정'));
+    pin.setAttribute('aria-label', item.n + (isPinned(item) ? ' 내 명함 고정 해제' : ' 내 명함으로 고정'));
     pin.setAttribute('aria-pressed', isPinned(item) ? 'true' : 'false');
     pin.addEventListener('click', function (ev) { ev.stopPropagation(); togglePin(item); });
 
     var del = document.createElement('button');
     del.type = 'button';
-    del.className = 'rdel';
+    del.className = 'rpbtn rdel';
     del.textContent = '✕';
     del.setAttribute('aria-label', item.n + ' 삭제');
     del.addEventListener('click', function (ev) { ev.stopPropagation(); removeCard(item); });
@@ -454,6 +719,7 @@ function renderRecent() {
 }
 
 function loadCard(item, okMsg) {
+  setEditing(null);
   fillForm(item);
   render({
     n: item.n, t: item.t, o: item.o || '', ti: item.ti || '',
@@ -467,19 +733,31 @@ function loadCard(item, okMsg) {
   });
 }
 
-/* ---------- 생성 ---------- */
+/* ---------- 생성 / 수정 저장 ---------- */
 form.addEventListener('submit', async function (e) {
   e.preventDefault();
   var d = readForm();
   var err = validate(d);
   if (err) { setStatus(err, 'error'); return; }
 
+  var key = editingKey;                    // 수정 중이면 이 항목을 덮어쓴다
+  var wasPinned = !!key && isPinned(key);
+
   genBtn.disabled = true;
-  setStatus('QR코드를 생성하는 중...', '');
+  setStatus(key ? '수정한 내용을 저장하는 중...' : 'QR코드를 생성하는 중...', '');
   try {
     await render(d);
-    remember(d);
-    setStatus('생성 완료! 연락처 저장·명함 이미지·링크 공유를 바로 쓸 수 있어요.', 'ok');
+    if (key) {
+      upsertRecent(d, key);                // 기존 항목 자리에서 업데이트 (중복 추가 없음)
+      if (wasPinned) savePin(d);           // 고정한 내 명함이면 고정 정보도 최신으로
+      setStatus('💾 "' + d.n + '" 명함을 수정했습니다.' + (wasPinned ? ' (내 명함 고정도 갱신)' : ''), 'ok');
+    } else {
+      remember(d);
+      setStatus('생성 완료! 연락처 저장·명함 이미지·링크 공유를 바로 쓸 수 있어요.', 'ok');
+    }
+    setEditing(null);
+    if (isStandalone()) showForm(false);
+    result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } catch (err2) {
     setStatus(err2 && err2.message ? err2.message : '오류가 발생했습니다.', 'error');
   } finally {
@@ -568,6 +846,18 @@ $('pinBtn').addEventListener('click', function () {
   remember(current);          // 고정한 명함은 최근 목록에도 남겨 둔다
 });
 
+$('editBtn').addEventListener('click', function () {
+  if (!current) return;
+  startEdit(current);
+});
+
+$('editCancel').addEventListener('click', function () {
+  setEditing(null);
+  if (current) { fillForm(current); result.style.display = 'block'; }
+  if (isStandalone()) showForm(false);
+  setStatus('수정을 취소했습니다.', '');
+});
+
 moreToggle.addEventListener('click', function () { openMore(moreFields.hidden); });
 
 /* ---------- PWA 설치 ---------- */
@@ -611,10 +901,16 @@ installBtn.addEventListener('click', async function () {
   } catch (_) { deferredPrompt = null; }
 });
 
+/* ＋ 새 QR 만들기 = 완전히 다른 사람의 새 명함 (수정 모드 해제 + 빈 폼) */
 newBtn.addEventListener('click', function () {
+  setEditing(null);
+  fillForm({});
+  openMore(false);
   showForm(true);
   result.style.display = 'none';
-  setStatus('');
+  setStatus('새 QR을 만들려면 이름과 번호를 넣어 주세요.', '');
+  try { form.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+  $('name').focus({ preventScroll: true });
 });
 
 /* ---------- 화면 초기화 ---------- */
