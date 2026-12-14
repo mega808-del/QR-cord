@@ -279,3 +279,36 @@ python -m http.server 8000
 - 홈 화면 아이콘에서도 앱이 바로 보이도록, 3D 흰 명함 카드에 QR 패턴 + **굵은 입체 글자 `QR`** 를 넣은 아이콘으로 교체.
 - 512/192는 피사체 76%, maskable은 58%로 배치(안전 여백). 네 모서리는 모두 파란색(#2c6bf4 계열)으로 틈 없음.
 - `sw.js` 캐시를 `contact-qr-static-v6` 으로 올려 설치된 앱도 새 아이콘을 받도록 함.
+
+**18) 카톡·인앱 브라우저 → 크롬 열기 · 2단계 설치 안내 (v7 캐시)**
+
+- `qr-core.js`에 `Core.env()`(UA로 카카오톡·네이버·인스타그램·라인·페이스북·다음·스냅챗·틱톡·에브리타임 감지,
+  iOS/Android/standalone 판별), `Core.chromeIntent()`, `Core.installSteps()`, `Core.installUI()`를 추가해
+  `index.html`·`share.html`이 같은 로직을 쓴다.
+- **안드로이드 인앱(카톡 등)**: 페이지 맨 위에 노란 3D 안내 배너(`💬 카카오톡 안에서 열렸어요`)와
+  `🚀 크롬으로 열어서 앱 설치하기` 원터치 버튼을 띄운다. 링크는
+  `intent://<host><path><?p=…>#Intent;scheme=https;package=com.android.chrome;end` 로, 현재 주소의
+  `?p=` 쿼리를 그대로 넘겨 크롬에서도 같은 명함이 열린다. 예전 `#해시` 링크는 `?p=`로 옮겨 전달.
+  같은 인앱에서는 하단 `📱 앱 설치` 버튼도 크롬 열기로 동작한다.
+- **아이폰 인앱**: `intent://` 대신 배너 안내 — `점 3개 메뉴 → [Safari로 열기]` 후
+  `[공유 ⬆] → [홈 화면에 추가]`.
+- **2단계 설치 안내 박스**: 설치 앱(standalone)이 아니고 크롬 설치 팝업(`beforeinstallprompt`)이 없을 때
+  `📱 연락처QR 앱 설치`를 누르면 3D 톤의 안내 카드가 펼쳐진다(다시 누르면 접힘).
+  iOS Safari는 `공유 ⬆ → 홈 화면에 추가` 2단계, Android Chrome/삼성인터넷은 `점 3개 메뉴 → 앱 설치/홈 화면에 추가` 2단계,
+  아이폰 인앱은 `⋯ → Safari로 열기 → 공유 → 홈 화면에 추가` 3단계. 팝업이 준비된 크롬은 기존처럼 네이티브 팝업을 띄운다.
+- **share.html 하단**: 설치 버튼을 폭 전체 3D 보조 버튼 `📱 나도 연락처QR 앱 설치하기`로 바꾸고
+  `📇 나도 내 연락처 QR 만들기` 링크와 한 묶음(`.installArea`)으로 정리. 인앱 배너·안내도 동일 적용.
+- **캐시**: `sw.js` `CACHE` → `contact-qr-static-v7`. 기존 3D 디자인·라이트/다크·`lastQR` 미기록·
+  `inputmode` 제거·vCard NOTE 계좌·`navigator.share` 동작은 그대로.
+
+**검증 (360×740, Playwright 104/104 통과)**
+
+| 항목 | 결과 |
+|---|---|
+| 안드로이드 카톡 UA: 인앱 배너·제목·`intent://…index.html#Intent;scheme=https;package=com.android.chrome;end` | ✅ |
+| 안드로이드 카톡 UA share: `?p=` 그대로 담긴 크롬 링크 · 해시 링크도 `?p=`로 전달 | ✅ |
+| 안드로이드 크롬: 설치 버튼 → 2단계 안내 펼침/접힘 | ✅ |
+| 아이폰 Safari: `공유 ⬆ → 홈 화면에 추가` 2단계 | ✅ |
+| 아이폰 카톡: 배너 `Safari로 열기` 안내 · 크롬 버튼 숨김 · 3단계 | ✅ |
+| standalone: 설치 버튼·안내·인앱 배너 모두 숨김 | ✅ |
+| 기존 75개(계좌 NOTE·공유·오프라인·아이콘·lastQR·⭐고정·✏️수정) 회귀 없음 | ✅ |

@@ -4,7 +4,7 @@
 // - 페이지(이동)는 네트워크 우선 → 실패하면 캐시로 폴백
 // - 정적 자산은 캐시를 먼저 주고 뒤에서 최신본으로 갱신(stale-while-revalidate)
 // - 캐시 버전을 올리면 설치된 앱이 다음 실행에서 새 자산을 받아온다.
-var CACHE = 'contact-qr-static-v6';
+var CACHE = 'contact-qr-static-v7';
 
 var SHELL_FILES = [
   'index.html',

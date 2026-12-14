@@ -302,13 +302,75 @@
 
   #newBtn { display: none; }
   #installBtn {
-    display: block; width: auto; margin: 16px auto 0; padding: 9px 17px;
-    font-size: 12.5px; font-weight: 800; color: var(--accent-2);
-    border-radius: 999px; border: 1px solid var(--border);
-    background: linear-gradient(180deg, #ffffff, #f2f6ff);
-    box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(18,28,56,.06), 0 10px 18px -16px rgba(18,28,56,.8);
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    width: 100%; margin: 16px 0 0; padding: 14px 12px;
+    font-size: 14px; font-weight: 800; letter-spacing: -.2px; color: var(--accent-2);
+    border-radius: 14px; border: 1px solid var(--border);
+    background: linear-gradient(180deg, #ffffff, #f2f6ff 92%);
+    box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(18,28,56,.04),
+                0 1px 2px rgba(18,28,56,.06), 0 10px 20px -14px rgba(18,28,56,.45);
+    transition: transform .07s ease, box-shadow .12s ease;
   }
   #installBtn:active { transform: translateY(2px); box-shadow: inset 0 2px 6px rgba(18,28,56,.1); }
+
+  /* ---------- 카톡·인앱 브라우저 안내 배너 ---------- */
+  .inapp {
+    position: relative; overflow: hidden; margin: 0 0 14px; padding: 14px 15px 13px;
+    border-radius: 20px; border: 1px solid #ffd98a;
+    background: linear-gradient(180deg, #fffdf4 0%, #fff2d3 100%);
+    box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(140,90,0,.10), 0 16px 30px -20px rgba(140,90,0,.75);
+    animation: inappIn .26s ease-out;
+  }
+  .inappTop { display: flex; align-items: flex-start; gap: 10px; }
+  .inappBadge {
+    flex: 0 0 auto; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center;
+    font-size: 17px; background: linear-gradient(180deg, #ffe9b7, #ffd57a); border: 1px solid #f2cf8e;
+    box-shadow: inset 0 1px 0 #fff, 0 6px 12px -8px rgba(140,90,0,.9);
+  }
+  #inappTitle { display: block; font-size: 13.5px; letter-spacing: -.2px; color: #8a5a00; }
+  .inapp p { margin: 3px 0 0; font-size: 12px; line-height: 1.5; color: #9a6a12; word-break: keep-all; }
+  .btn.gochrome {
+    margin-top: 11px; padding: 13px 10px; font-size: 14px; border-radius: 14px; text-decoration: none;
+    color: #4a2c00; background: linear-gradient(180deg, #ffd268 0%, #ffb224 52%, #f09a00 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -1px 0 rgba(0,0,0,.10),
+                0 1px 2px rgba(120,70,0,.20), 0 12px 20px -12px rgba(200,120,0,.9);
+  }
+  .btn.gochrome:active { transform: translateY(2px); box-shadow: inset 0 3px 8px rgba(120,70,0,.25); }
+  .inappIos {
+    margin-top: 10px; padding: 10px 12px; font-size: 12px; line-height: 1.65; color: #8a5a00;
+    background: rgba(255,255,255,.7); border-radius: 12px; border: 1px dashed #f0cf92; word-break: keep-all;
+  }
+  .inappIos b { color: #6d4400; }
+  @keyframes inappIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- 단계별 설치 안내 박스 ---------- */
+  .guide {
+    margin-top: 12px; padding: 15px 15px 14px; text-align: left;
+    border-radius: 18px; border: 1px solid var(--border);
+    background: linear-gradient(180deg, var(--soft), var(--card));
+    box-shadow: inset 0 1px 0 var(--bevel), inset 0 -2px 6px rgba(18,28,56,.05), 0 2px 4px rgba(18,28,56,.04);
+    animation: fade .2s ease-out;
+  }
+  .guideTitle { font-size: 13px; font-weight: 800; letter-spacing: -.2px; }
+  .steps {
+    list-style: none; counter-reset: s; margin: 11px 0 0; padding: 0;
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .steps li {
+    counter-increment: s; display: flex; align-items: flex-start; gap: 9px;
+    font-size: 12.5px; line-height: 1.55; word-break: keep-all; color: var(--text);
+  }
+  .steps li::before {
+    content: counter(s); flex: 0 0 auto; width: 21px; height: 21px; margin-top: 1px;
+    border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; font-weight: 800;
+    color: #fff; background: linear-gradient(180deg, #5c88ff, var(--accent-2));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 4px 8px -5px rgba(43,79,208,.9);
+  }
+  .steps b { color: var(--accent-2); }
+  .guideFoot {
+    margin-top: 11px; padding-top: 10px; border-top: 1px dashed var(--border);
+    font-size: 11.5px; color: var(--sub); line-height: 1.5; word-break: keep-all;
+  }
 
   /* 설치한 앱(standalone): 내 명함 중심 */
   .standalone .apphead { display: none; }
@@ -357,6 +419,15 @@
     .btn.ghost:active { background: linear-gradient(180deg, #1a2231, #161d29); }
     input { color: var(--text); }
     #installBtn, .standalone #newBtn { color: #9fb9ff; background: linear-gradient(180deg, #212a3d, #1b2331); }
+    .inapp { background: linear-gradient(180deg, #2a2416, #241f12); border-color: #5b4a22;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 1px 2px rgba(0,0,0,.4), 0 16px 30px -20px rgba(0,0,0,.8); }
+    .inappBadge { background: linear-gradient(180deg, #4a3d1c, #3a2f14); border-color: #5b4a22; }
+    #inappTitle { color: #f0c979; }
+    .inapp p { color: #d9b871; }
+    .inappIos { background: rgba(255,255,255,.06); border-color: #5b4a22; color: #e7c887; }
+    .inappIos b { color: #f5d99b; }
+    .guide { background: linear-gradient(180deg, #212a3d, #1b2331); }
+    .steps b { color: #9fb9ff; }
     .rpbtn.on { color: #f0c979; background: linear-gradient(180deg, #2c2617, #241f12); border-color: #5b4a22; }
     .ritem.pinned .rload { border-color: #5b4a22; }
   }
@@ -364,6 +435,22 @@
 </head>
 <body>
 <div class="wrap">
+  <!-- 카톡·네이버·인스타 등 인앱 브라우저에서 열렸을 때만 보이는 안내 -->
+  <div class="inapp" id="inappBanner" hidden>
+    <div class="inappTop">
+      <span class="inappBadge" id="inappIcon">💬</span>
+      <div>
+        <b id="inappTitle">카카오톡 안에서 열렸어요</b>
+        <p id="inappDesc">한 번만 누르면 크롬으로 열려서 홈 화면에 앱으로 설치할 수 있어요.</p>
+      </div>
+    </div>
+    <a class="btn gochrome" id="openChromeBtn" href="#" rel="noopener" hidden>🚀 크롬으로 열어서 앱 설치하기</a>
+    <div class="inappIos" id="inappIosSteps" hidden>
+      화면 오른쪽 위 <b>점 3개 메뉴</b> → <b>[Safari로 열기]</b> 를 누른 뒤<br>
+      아래 <b>[공유 ⬆]</b> → <b>[홈 화면에 추가]</b> 를 눌러 주세요.
+    </div>
+  </div>
+
   <header class="apphead">
     <img class="appicon" src="icon-192.png" alt="">
     <div>
@@ -446,6 +533,11 @@
     <div id="status"></div>
     <button type="button" id="newBtn">＋ 새 QR 만들기</button>
     <button type="button" id="installBtn">📱 연락처QR 앱 설치</button>
+    <div class="guide" id="installGuide" hidden>
+      <div class="guideTitle" id="guideTitle">📱 안드로이드에 앱으로 설치하기</div>
+      <ol class="steps" id="guideSteps"></ol>
+      <div class="guideFoot" id="guideFoot"></div>
+    </div>
   </div>
 
   <section id="recentSection" hidden>
@@ -860,14 +952,11 @@ $('editCancel').addEventListener('click', function () {
 
 moreToggle.addEventListener('click', function () { openMore(moreFields.hidden); });
 
-/* ---------- PWA 설치 ---------- */
+/* ---------- PWA 설치 · 카톡 인앱 안내 ---------- */
 var installBtn = $('installBtn');
-var deferredPrompt = null;
 var newBtn = $('newBtn');
 
-function isStandalone() {
-  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-}
+function isStandalone() { return Core.isStandalone(); }
 
 function showForm(on) {
   document.body.classList.toggle('showForm', !!on);
@@ -875,31 +964,8 @@ function showForm(on) {
   if (on) $('name').focus({ preventScroll: true });
 }
 
-window.addEventListener('beforeinstallprompt', function (e) {
-  e.preventDefault();
-  deferredPrompt = e;
-  if (isStandalone()) installBtn.style.display = 'none';
-});
-window.addEventListener('appinstalled', function () {
-  deferredPrompt = null;
-  installBtn.style.display = 'none';
-  setStatus('✅ 홈 화면에 "연락처QR" 앱이 설치되었습니다.', 'ok');
-});
-
-installBtn.addEventListener('click', async function () {
-  if (isStandalone()) return;
-  if (!deferredPrompt) {
-    setStatus('이 브라우저에서는 바로 설치할 수 없어요. Chrome(크롬) 앱으로 주소를 열고 [⋮] 메뉴 > [앱 설치]를 눌러 주세요.', '');
-    return;
-  }
-  try {
-    deferredPrompt.prompt();
-    var choice = await deferredPrompt.userChoice;
-    if (choice && choice.outcome === 'accepted') { installBtn.style.display = 'none'; return; }
-    deferredPrompt = null;
-    setStatus('설치를 취소했습니다. 다시 설치하려면 새로고침해 주세요.', '');
-  } catch (_) { deferredPrompt = null; }
-});
+/* 카톡 인앱 감지 → 크롬 열기 · 설치 팝업 · 2단계 설치 안내 */
+Core.installUI({ onStatus: function (msg) { setStatus(msg, msg && msg.indexOf('✅') === 0 ? 'ok' : ''); } });
 
 /* ＋ 새 QR 만들기 = 완전히 다른 사람의 새 명함 (수정 모드 해제 + 빈 폼) */
 newBtn.addEventListener('click', function () {

@@ -428,6 +428,226 @@
     toast._t = setTimeout(function () { el.classList.remove('show'); }, ms || 1800);
   }
 
+  /* =====================================================================
+   * 8. 인앱 브라우저 감지 · 크롬으로 열기 · 단계별 설치 안내
+   *    - 카톡·네이버·인스타·라인 같은 인앱 웹뷰에서는 PWA 설치 팝업이 뜨지 않는다.
+   *    - 안드로이드: intent:// 로 같은 주소를 크롬에서 바로 열어 설치 동선을 만든다.
+   *    - 아이폰: [⋯] → Safari로 열기 → 공유 → 홈 화면에 추가 를 단계로 안내한다.
+   * =================================================================== */
+  var INAPP_APPS = [
+    { re: /KAKAOTALK/i, name: '카카오톡' },
+    { re: /KAKAOSTORY/i, name: '카카오스토리' },
+    { re: /NAVER\(inapp/i, name: '네이버' },
+    { re: /Instagram/i, name: '인스타그램' },
+    { re: /Line\//i, name: '라인' },
+    { re: /FBAN|FBAV|FB_IAB|FB4A/i, name: '페이스북' },
+    { re: /DaumApps/i, name: '다음' },
+    { re: /Snapchat/i, name: '스냅챗' },
+    { re: /TikTok|musical_ly/i, name: '틱톡' },
+    { re: /everytimeApp/i, name: '에브리타임' }
+  ];
+
+  function isStandalone() {
+    try {
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+    } catch (e) {}
+    return window.navigator.standalone === true;
+  }
+
+  function env() {
+    var ua = String((navigator && navigator.userAgent) || '');
+    var ios = /iPhone|iPad|iPod/i.test(ua) ||
+              (/Macintosh/i.test(ua) && typeof document !== 'undefined' && 'ontouchend' in document);
+    var android = /Android/i.test(ua);
+    var hit = null;
+    for (var i = 0; i < INAPP_APPS.length; i++) {
+      if (INAPP_APPS[i].re.test(ua)) { hit = INAPP_APPS[i]; break; }
+    }
+    return {
+      ua: ua, ios: ios, android: android, mobile: ios || android,
+      standalone: isStandalone(),
+      inapp: !!hit, inappName: hit ? hit.name : ''
+    };
+  }
+
+  /* 지금 보고 있는 주소 — ?p=... 쿼리를 그대로 유지한다.
+     예전 '#' 해시 링크는 ?p= 로 옮겨 크롬에서도 명함이 살아 있게 한다. */
+  function currentTarget() {
+    var target = location.host + location.pathname + location.search;
+    var h = (location.hash && location.hash.length > 1) ? location.hash.slice(1) : '';
+    if (h && !/[?&]p=/.test(location.search)) {
+      target += (location.search ? '&' : '?') + 'p=' + h;
+    }
+    return target;
+  }
+
+  /* 안드로이드: 카톡을 빠져나와 크롬으로 같은 주소를 연다 */
+  function chromeIntent() {
+    return 'intent://' + currentTarget() + '#Intent;scheme=https;package=com.android.chrome;end';
+  }
+
+  /* 설치 안내 단계 — 기기·인앱 여부에 맞춰 문구를 바꾼다 */
+  function installSteps(e) {
+    e = e || env();
+    var foot = '설치하면 주소창 없는 앱 화면으로 열리고, 인터넷이 없어도 QR을 만들 수 있어요.';
+    if (e.ios) {
+      if (e.inapp) {
+        return {
+          title: '📱 아이폰에 앱으로 설치하기', foot: foot,
+          steps: [
+            '화면 오른쪽 위 <b>점 3개 메뉴</b> → <b>[Safari로 열기]</b> 를 선택하세요.',
+            'Safari 화면 아래 <b>[공유 ⬆]</b> 버튼을 누르세요.',
+            '목록에서 <b>[홈 화면에 추가]</b> 를 누르면 앱처럼 설치됩니다.'
+          ]
+        };
+      }
+      return {
+        title: '📱 아이폰에 앱으로 설치하기', foot: foot,
+        steps: [
+          '화면 아래 <b>[공유 ⬆]</b> 버튼을 누르세요.',
+          '목록에서 <b>[홈 화면에 추가]</b> 를 누르면 앱처럼 설치됩니다.'
+        ]
+      };
+    }
+    if (e.inapp && e.android) {
+      return {
+        title: '📱 안드로이드에 앱으로 설치하기', foot: foot,
+        steps: [
+          '위 <b>[🚀 크롬으로 열어서 앱 설치하기]</b> 를 누르세요.',
+          '크롬에서 오른쪽 위 <b>점 3개 메뉴</b> → <b>[앱 설치]</b> 를 누르면 설치됩니다.'
+        ]
+      };
+    }
+    return {
+      title: '📱 안드로이드에 앱으로 설치하기', foot: foot,
+      steps: [
+        '오른쪽 위 <b>점 3개 메뉴</b>를 누르세요. (삼성인터넷은 <b>≡</b>)',
+        '<b>[앱 설치]</b> 또는 <b>[홈 화면에 추가]</b> 를 누르면 설치됩니다.'
+      ]
+    };
+  }
+
+  /* 화면 연결 — #inappBanner / #openChromeBtn / #inappIosSteps / #installBtn / #installGuide */
+  function installUI(opts) {
+    opts = opts || {};
+    var e = env();
+    var byId = function (id) { return document.getElementById(id); };
+    var banner = byId('inappBanner'), guide = byId('installGuide'), btn = byId('installBtn');
+    var chromeA = byId('openChromeBtn'), iosNote = byId('inappIosSteps');
+    var deferred = null;
+
+    function say(msg) { if (typeof opts.onStatus === 'function') opts.onStatus(msg || ''); }
+    function show(el, on) { if (el) el.hidden = !on; }
+
+    /* ---- 카톡·인앱 브라우저 안내 배너 ---- */
+    if (banner && e.inapp && !e.standalone) {
+      show(banner, true);
+      var t = byId('inappTitle'), d = byId('inappDesc');
+      if (t) t.textContent = e.inappName + ' 안에서 열렸어요';
+      if (e.android) {
+        if (d) d.textContent = '한 번만 누르면 크롬으로 열려서 홈 화면에 앱으로 설치할 수 있어요.';
+        if (chromeA) { chromeA.setAttribute('href', chromeIntent()); show(chromeA, true); }
+        show(iosNote, false);
+      } else if (e.ios) {
+        if (d) d.textContent = 'Safari로 열면 홈 화면에 앱처럼 설치할 수 있어요.';
+        show(chromeA, false);
+        show(iosNote, true);
+      } else {
+        show(chromeA, false);
+        show(iosNote, false);
+      }
+    } else {
+      show(banner, false);
+    }
+
+    /* ---- 설치 안내 박스 내용 ---- */
+    function fillGuide() {
+      if (!guide) return;
+      var g = installSteps(e);
+      var gt = byId('guideTitle'), ol = byId('guideSteps'), gf = byId('guideFoot');
+      if (gt) gt.textContent = g.title;
+      if (gf) gf.textContent = g.foot;
+      if (ol) {
+        ol.textContent = '';
+        g.steps.forEach(function (html) {
+          var li = document.createElement('li');
+          var sp = document.createElement('span');
+          sp.className = 'stepText';
+          sp.innerHTML = html;
+          li.appendChild(sp);
+          ol.appendChild(li);
+        });
+      }
+    }
+
+    function setGuide(on) {
+      if (!guide) return;
+      if (on) fillGuide();
+      guide.hidden = !on;
+      if (btn) btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if (on) {
+        try { guide.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+      }
+    }
+
+    if (e.standalone) {
+      if (btn) btn.style.display = 'none';
+      show(guide, false);
+    }
+
+    /* ---- 설치 버튼 ---- */
+    if (btn) {
+      btn.setAttribute('aria-expanded', 'false');
+      if (e.inapp && e.android) btn.setAttribute('data-chrome-intent', chromeIntent());
+      btn.addEventListener('click', function () {
+        if (e.standalone) return;
+
+        /* 카톡 안 + 안드로이드 → 크롬으로 바로 이동 */
+        if (e.inapp && e.android) {
+          say('크롬으로 여는 중...');
+          location.href = chromeIntent();
+          return;
+        }
+
+        /* 크롬이 설치 팝업을 준비해 뒀으면 그대로 띄운다 */
+        if (deferred) {
+          try {
+            deferred.prompt();
+            deferred.userChoice.then(function (choice) {
+              if (choice && choice.outcome === 'accepted') {
+                btn.style.display = 'none';
+                setGuide(false);
+                deferred = null;
+                return;
+              }
+              deferred = null;
+              say('설치를 취소했습니다. 다시 설치하려면 새로고침해 주세요.');
+            }).catch(function () { deferred = null; });
+          } catch (_) { deferred = null; }
+          return;
+        }
+
+        /* 그 밖(iOS Safari·설치 팝업 없음) → 단계별 설치 안내를 펼친다 */
+        setGuide(!!(guide && guide.hidden));
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', function (ev) {
+      ev.preventDefault();
+      deferred = ev;
+      if (e.standalone && btn) btn.style.display = 'none';
+    });
+    window.addEventListener('appinstalled', function () {
+      deferred = null;
+      if (btn) btn.style.display = 'none';
+      setGuide(false);
+      show(banner, false);
+      say('✅ 홈 화면에 "연락처QR" 앱이 설치되었습니다.');
+    });
+
+    return e;
+  }
+
   global.Core = {
     b64uEncode: b64uEncode,
     b64uDecode: b64uDecode,
@@ -443,6 +663,12 @@
     dataUrlToBlob: dataUrlToBlob,
     renderCard: renderCard,
     copyText: copyText,
-    toast: toast
+    toast: toast,
+    isStandalone: isStandalone,
+    env: env,
+    currentTarget: currentTarget,
+    chromeIntent: chromeIntent,
+    installSteps: installSteps,
+    installUI: installUI
   };
 })(window);
