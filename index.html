@@ -122,6 +122,20 @@
     border-radius: 12px;
   }
   .rdel:active { background: #ffe9ea; color: #e5484d; }
+  .rpin {
+    flex: 0 0 auto; width: 42px; margin: 0; padding: 0; font-size: 17px;
+    color: var(--sub); background: transparent; border: 1px solid var(--border);
+    border-radius: 12px; line-height: 1;
+  }
+  .rpin.on { color: #d98a00; border-color: #f0c979; background: #fff8e7; }
+  @media (prefers-color-scheme: dark) {
+    .rpin.on { color: #f5c46b; border-color: #6b5a2e; background: #292317; }
+  }
+  .ritem.pinned .rload { border-color: #f0c979; }
+  .abtn.pinned { color: #c47d00; background: #fff8e7; border-color: #f0c979; }
+  @media (prefers-color-scheme: dark) {
+    .abtn.pinned { color: #f5c46b; background: #292317; border-color: #6b5a2e; }
+  }
   .empty { font-size: 13px; color: var(--sub); }
 
   #newBtn { display: none; }
@@ -201,7 +215,8 @@
         <button type="button" class="abtn primary full" id="vcfBtn">📇 연락처 바로 저장 (.vcf)</button>
         <button type="button" class="abtn ghost full" id="pngBtn">🖼️ 명함 이미지 저장 (PNG)</button>
         <button type="button" class="abtn ghost" id="downloadBtn">⬇️ QR 이미지 저장</button>
-        <button type="button" class="abtn ghost" id="shareBtn">🔗 링크 복사</button>
+        <button type="button" class="abtn ghost" id="shareBtn">🔗 공유 / 링크 복사</button>
+        <button type="button" class="abtn ghost full" id="pinBtn">☆ 내 기본 명함으로 고정</button>
       </div>
     </div>
 
@@ -230,9 +245,57 @@ var currentDataUrl = null;
 var SHARE_BASE = 'https://mega808-del.github.io/QR-cord/share.html?p=';
 var KEY_RECENT = 'contactqr.recent';
 var KEY_LAST = 'contactqr.lastQR';
+var KEY_PIN = 'contactqr.pinned';      // ⭐ 내 기본 명함 (설치 앱 첫 화면에 항상 뜨는 명함)
 var MAX_RECENT = 12;
 
 function setStatus(msg, cls) { statusEl.textContent = msg || ''; statusEl.className = cls || ''; }
+
+/* ---------- ⭐ 내 기본 명함(고정) ---------- */
+function loadPin() {
+  try {
+    var p = JSON.parse(localStorage.getItem(KEY_PIN) || 'null');
+    return (p && p.n && p.t) ? p : null;
+  } catch (_) { return null; }
+}
+
+function savePin(d) {
+  try {
+    if (d) {
+      localStorage.setItem(KEY_PIN, JSON.stringify({
+        n: d.n, t: d.t, o: d.o || '', ti: d.ti || '', m: d.m || '', a: d.a || '', ts: Date.now()
+      }));
+    } else {
+      localStorage.removeItem(KEY_PIN);
+    }
+  } catch (_) {}
+}
+
+function isPinned(d) {
+  var p = loadPin();
+  return !!(p && d && p.n === d.n && p.t === d.t);
+}
+
+function togglePin(d) {
+  if (!d) return;
+  if (isPinned(d)) {
+    savePin(null);
+    Core.toast('⭐ 고정을 해제했습니다');
+  } else {
+    savePin(d);
+    Core.toast('⭐ "' + d.n + '" — 내 기본 명함으로 고정했습니다');
+  }
+  renderRecent();
+  updatePinBtn();
+}
+
+function updatePinBtn() {
+  var b = $('pinBtn');
+  if (!b) return;
+  var on = isPinned(current);
+  b.textContent = on ? '★ 내 기본 명함 · 고정 해제' : '☆ 내 기본 명함으로 고정';
+  b.classList.toggle('pinned', on);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
 
 /* ---------- 입력/표시 ---------- */
 function openMore(open) {
@@ -296,6 +359,7 @@ async function render(d) {
   $('acctRow').hidden = !d.a;
 
   result.style.display = 'block';
+  updatePinBtn();
 
   // 설치한 앱이 마지막 QR을 복원할 때 쓰는 기록
   try {
@@ -325,8 +389,10 @@ function remember(d) {
 function removeCard(item) {
   var list = loadRecent().filter(function (x) { return !(x.n === item.n && x.t === item.t); });
   saveRecent(list);
+  var wasPinned = isPinned(item);
+  if (wasPinned) savePin(null);          // 지운 명함이 고정본이면 함께 해제
   renderRecent();
-  Core.toast('"' + item.n + '" QR을 지웠습니다');
+  Core.toast('"' + item.n + '" QR을 지웠습니다' + (wasPinned ? ' (기본 명함 고정도 해제)' : ''));
   if (!list.length && isStandalone()) showForm(true);
 }
 
@@ -339,7 +405,7 @@ function renderRecent() {
 
   list.forEach(function (item) {
     var li = document.createElement('li');
-    li.className = 'ritem';
+    li.className = 'ritem' + (isPinned(item) ? ' pinned' : '');
 
     var btn = document.createElement('button');
     btn.type = 'button';
@@ -365,6 +431,14 @@ function renderRecent() {
 
     btn.addEventListener('click', function () { loadCard(item); });
 
+    var pin = document.createElement('button');
+    pin.type = 'button';
+    pin.className = 'rpin' + (isPinned(item) ? ' on' : '');
+    pin.textContent = isPinned(item) ? '★' : '☆';
+    pin.setAttribute('aria-label', item.n + (isPinned(item) ? ' 기본 명함 고정 해제' : ' 기본 명함으로 고정'));
+    pin.setAttribute('aria-pressed', isPinned(item) ? 'true' : 'false');
+    pin.addEventListener('click', function (ev) { ev.stopPropagation(); togglePin(item); });
+
     var del = document.createElement('button');
     del.type = 'button';
     del.className = 'rdel';
@@ -373,18 +447,19 @@ function renderRecent() {
     del.addEventListener('click', function (ev) { ev.stopPropagation(); removeCard(item); });
 
     li.appendChild(btn);
+    li.appendChild(pin);
     li.appendChild(del);
     ul.appendChild(li);
   });
 }
 
-function loadCard(item) {
+function loadCard(item, okMsg) {
   fillForm(item);
   render({
     n: item.n, t: item.t, o: item.o || '', ti: item.ti || '',
     m: item.m || '', a: item.a || ''
   }).then(function () {
-    setStatus('"' + item.n + '" QR을 불러왔습니다.', 'ok');
+    setStatus(okMsg || ('"' + item.n + '" QR을 불러왔습니다.'), 'ok');
     if (isStandalone()) { showForm(false); }
     result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }).catch(function () {
@@ -453,9 +528,25 @@ $('downloadBtn').addEventListener('click', function () {
 $('shareBtn').addEventListener('click', async function () {
   if (!current) return;
   var link = SHARE_BASE + Core.encodePayload(current);
+  var title = current.n + ' 연락처 QR';
+  var text = current.n + ' 님 연락처 QR이에요. 링크를 열면 연락처 저장·전화·문자를 바로 할 수 있어요.';
+
+  /* 1) 휴대폰이면 시스템 공유 시트(카톡·문자·메일 등)를 먼저 띄운다 */
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: title, text: text, url: link });
+      setStatus('공유했습니다!', 'ok');
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') { setStatus('공유를 취소했습니다.', ''); return; }
+      /* 공유 실패(미지원·권한 등)는 아래 복사로 넘어간다 */
+    }
+  }
+
+  /* 2) 공유를 못 쓰는 환경 → 링크 복사 */
   try {
     await Core.copyText(link);
-    setStatus('공유 링크를 복사했습니다! 메신저로 보내면 상대방이 바로 저장할 수 있어요.', 'ok');
+    setStatus('공유 링크를 복사했습니다! 메신저에 붙여넣으면 상대방이 바로 저장할 수 있어요.', 'ok');
   } catch (e) {
     setStatus('공유 링크: ' + link, '');
   }
@@ -469,6 +560,12 @@ $('copyAcctBtn').addEventListener('click', async function () {
   } catch (e) {
     Core.toast('복사하지 못했어요. 길게 눌러 복사해 주세요');
   }
+});
+
+$('pinBtn').addEventListener('click', function () {
+  if (!current) return;
+  togglePin(current);
+  remember(current);          // 고정한 명함은 최근 목록에도 남겨 둔다
 });
 
 moreToggle.addEventListener('click', function () { openMore(moreFields.hidden); });
@@ -531,8 +628,12 @@ renderRecent();
   var sec = $('recentSection');
   cardEl.insertBefore(sec, cardEl.firstChild);
 
+  // 설치한 앱: ⭐ 고정한 내 명함 → 없으면 최근 보관 1번 → 그것도 없으면 마지막 QR
+  var pinned = loadPin();
   var list = loadRecent();
-  if (list.length) {
+  if (pinned) {
+    loadCard(pinned, '⭐ 내 기본 명함을 띄웠습니다.');
+  } else if (list.length) {
     loadCard(list[0]);
   } else {
     var last = null;

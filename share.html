@@ -84,6 +84,13 @@
   }
   #status { margin-top: 10px; font-size: 13px; min-height: 18px; color: var(--sub); word-break: keep-all; }
   .note { margin-top: 12px; color: var(--sub); font-size: 12px; word-break: keep-all; }
+  .makeown {
+    display: block; margin: 18px 0 2px; padding-top: 15px;
+    border-top: 1px solid var(--border);
+    color: var(--accent); font-size: 13.5px; font-weight: 700;
+    text-decoration: none; word-break: keep-all;
+  }
+  .makeown:active { color: var(--accent-press); }
   .errbox { text-align: center; padding: 60px 20px; }
   .errbox h2 { margin: 0 0 10px; font-size: 19px; }
   .errbox p { color: var(--sub); font-size: 14px; line-height: 1.6; }
@@ -130,6 +137,7 @@
     <div class="tip">💡 <b>저장이 안 되나요?</b> 위 <b>📇 연락처 바로 저장</b>을 누르거나, QR을 <b>카메라로 스캔</b>하면 연락처에 추가됩니다.</div>
     <div id="status"></div>
     <div class="note" id="note"></div>
+    <a class="makeown" id="makeOwnBtn" href="./index.html">📇 나도 내 연락처 QR 만들기</a>
   </div>
 </div>
 </div>
@@ -230,10 +238,9 @@ async function init() {
   $('note').textContent = '이 QR코드를 스마트폰 카메라로 스캔해도 연락처가 저장됩니다.';
   $('app').style.display = 'block';
 
-  // 설치한 앱(연락처QR)을 열 때 마지막으로 본 QR 표시용
-  try {
-    localStorage.setItem('contactqr.lastQR', JSON.stringify({ name: d.n, phone: d.t, ts: Date.now() }));
-  } catch (_) {}
+  // 주의: 여기서는 localStorage 에 절대 쓰지 않는다.
+  // 남에게 보내줄 링크를 확인하려고 이 화면을 열어보기만 해도
+  // 설치된 앱의 첫 화면(내 명함)이 상대방 정보로 바뀌면 안 되기 때문.
 }
 
 init().catch(function () { showInvalid(); });

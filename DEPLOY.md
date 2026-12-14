@@ -36,6 +36,13 @@ git push
 - 더블클릭: `start.bat` → 로컬 `index.html`을 브라우저로 열기 (오프라인 OK)
 - 또는 브라우저에 `https://mega808-del.github.io/QR-cord/` 직접 접속
 
+## 오프라인(PWA) 동작
+
+- 한 번 접속하면 `sw.js`가 `index.html`, `share.html`, `qr-core.js`, `qrcode.min.js`, `manifest.json`,
+  아이콘 3종을 캐시해 둔다 → 인터넷이 끊겨도 앱이 열리고 QR 생성·최근 보관 QR 열람이 된다.
+- 화면(페이지)은 네트워크 우선 → 실패하면 캐시, 정적 자산은 캐시를 주고 뒤에서 갱신.
+- 새 버전을 올릴 때는 `sw.js`의 `CACHE` 버전(`contact-qr-static-vN`)을 반드시 함께 올린다.
+
 ## 문제 해결
 
 | 증상 | 원인/해결 |
@@ -44,3 +51,4 @@ git push
 | 공유 링크 404 | 링크 주소가 `mega808-del.github.io/QR-cord/share.html`로 시작하는지 확인 (구 버전 링크는 만료) |
 | 카톡에서 열면 "잘못된 링크" | 링크 뒷부분이 잘린 것 — 길게 눌러 복사 후 브라우저 주소창에 붙여넣기 |
 | 모바일에서 저장 안 됨 | QR 이미지를 길게 눌러 "이미지 저장/사진에 추가" |
+| 수정했는데 화면이 그대로 | `sw.js`의 `CACHE` 버전을 올려 푸시 → 앱을 완전히 종료 후 다시 열기 |

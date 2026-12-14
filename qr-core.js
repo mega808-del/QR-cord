@@ -75,7 +75,16 @@
     if (d.o) out.push('ORG:' + esc(d.o));
     if (d.ti) out.push('TITLE:' + esc(d.ti));
     out.push('TEL;TYPE=CELL:' + esc(phone));
-    if (d.m) out.push('NOTE:' + esc(d.m));
+
+    /* NOTE: 메모와 계좌번호를 함께 담는다(둘 중 하나만 있어도 동작).
+       QR만 스캔해 연락처에 저장해도 계좌가 남도록 '계좌: ...' 한 줄을 덧붙임 */
+    var noteLines = [];
+    var memoText = String(d.m == null ? '' : d.m).trim();
+    var acctText = String(d.a == null ? '' : d.a).trim();
+    if (memoText) noteLines.push(memoText);
+    if (acctText) noteLines.push('계좌: ' + acctText);
+    if (noteLines.length) out.push('NOTE:' + esc(noteLines.join('\n')));
+
     out.push('END:VCARD');
     return out.join('\r\n') + '\r\n';
   }
