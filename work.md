@@ -312,3 +312,19 @@ python -m http.server 8000
 | 아이폰 카톡: 배너 `Safari로 열기` 안내 · 크롬 버튼 숨김 · 3단계 | ✅ |
 | standalone: 설치 버튼·안내·인앱 배너 모두 숨김 | ✅ |
 | 기존 75개(계좌 NOTE·공유·오프라인·아이콘·lastQR·⭐고정·✏️수정) 회귀 없음 | ✅ |
+
+## 17단계 — 입력 예시 문구 정리: '홍길동/상호명' (2026-12-14)
+
+- `index.html` `#name` 입력란 placeholder: `예: 김피클 / 피클상회` → **`예: 이름/상호명`** (사용자 최종 지시).
+- `#org` 입력란 placeholder: `예: 피클상회` → `예: OO상회`. 앱 자체 이름('피클')이 예시 문구에 섞여
+  사용자 상호와 혼동되던 부분을 없애고, 일반적인 한국어 예시로 통일.
+- `sw.js` `CACHE` → `contact-qr-static-v8` (설치된 PWA도 새 문구를 받도록).
+- `work/qr-cord-tests/test_qr_cord.py`에 placeholder·'피클' 노출 검사 3개 추가 → **107/107 PASS**.
+  `live_check.py` 캐시 검사를 v8로, 라이브 placeholder 검사 2개 추가.
+
+| 항목 | 결과 |
+|---|---|
+| `#name` placeholder `예: 이름/상호명` | ✅ |
+| `#org` placeholder `예: OO상회` (피클 없음) | ✅ |
+| index.html 전체 '피클' 문자열 없음 | ✅ |
+| 기존 104개 회귀 없음 | ✅ |
