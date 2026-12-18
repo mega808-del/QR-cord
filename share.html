@@ -433,10 +433,15 @@ async function init() {
 
   var p = Core.normalizePhone(d.t);
   if (!d.n || p.error) { showInvalid(); return; }
-  d.t = p.value;
+  d.t = p.formatted;
   data = d;
 
-  vcardText = (d.vcard && d.vcard.indexOf('BEGIN:VCARD') === 0) ? d.vcard : Core.buildVCard(d);
+  // 예전에 만든 구형 긴 링크(vCard 포함)도 TEL 줄을 하이픈 형식으로 맞춰 보여 줍니다.
+  if (d.vcard && d.vcard.indexOf('BEGIN:VCARD') === 0) {
+    vcardText = d.vcard.replace(/^(TEL[^:\r\n]*:)[^\r\n]*/m, '$1' + d.t);
+  } else {
+    vcardText = Core.buildVCard(d);
+  }
   dlName = 'vcard_' + Core.safeFileName(d.n) + '.png';
 
   var dataUrl;
@@ -461,8 +466,8 @@ async function init() {
   $('acctNum').textContent = d.a || '';
   $('acctRow').hidden = !d.a;
 
-  $('telBtn').href = 'tel:' + d.t;
-  $('smsBtn').href = 'sms:' + d.t;
+  $('telBtn').href = 'tel:' + p.value;
+  $('smsBtn').href = 'sms:' + p.value;
 
   $('qrimg').src = dataUrl;
   var dl = $('dlBtn');

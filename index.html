@@ -566,6 +566,11 @@ var MAX_RECENT = 12;
 
 function setStatus(msg, cls) { statusEl.textContent = msg || ''; statusEl.className = cls || ''; }
 
+/* 번호는 하이픈 유무와 상관없이 숫자만 비교 (예전에 저장한 숫자만 있는 명함과도 같은 명함으로 인식) */
+function samePhone(a, b) {
+  return String(a == null ? '' : a).replace(/\D/g, '') === String(b == null ? '' : b).replace(/\D/g, '');
+}
+
 /* ---------- ⭐ 내 기본 명함(고정) ---------- */
 function loadPin() {
   try {
@@ -588,7 +593,7 @@ function savePin(d) {
 
 function isPinned(d) {
   var p = loadPin();
-  return !!(p && d && p.n === d.n && p.t === d.t);
+  return !!(p && d && p.n === d.n && samePhone(p.t, d.t));
 }
 
 function togglePin(d) {
@@ -674,18 +679,45 @@ function fillForm(d) {
   updatePinBtn();
 }
 
+/* 전화번호 칸: 입력하는 대로 010-1234-5678 처럼 하이픈을 넣어 보여 줍니다.
+   커서 위치는 입력한 숫자 개수를 기준으로 유지합니다. */
+var phoneInput = $('phone');
+function formatPhoneField() {
+  var raw = phoneInput.value;
+  var formatted = Core.formatPhoneLive(raw);
+  if (formatted === raw) return;
+  var pos = phoneInput.selectionStart;
+  var digitsBefore = (typeof pos === 'number') ? raw.slice(0, pos).replace(/\D/g, '').length : 0;
+  phoneInput.value = formatted;
+  if (document.activeElement === phoneInput) {
+    var i = 0, seen = 0;
+    while (i < formatted.length && seen < digitsBefore) {
+      var ch = formatted.charAt(i);
+      if (ch >= '0' && ch <= '9') seen++;
+      i++;
+    }
+    try { phoneInput.setSelectionRange(i, i); } catch (_) {}
+  }
+}
+phoneInput.addEventListener('input', formatPhoneField);
+phoneInput.addEventListener('change', formatPhoneField);
+
 function validate(d) {
   if (!d.n) return '표시 이름을 입력해 주세요.';
   if (d.n.length > 30) return '이름이 너무 깁니다. (30자 이내)';
   if (/[\r\n]/.test(d.n)) return '이름에 줄바꿈을 사용할 수 없습니다.';
   var p = Core.normalizePhone(d.t);
   if (p.error) return p.error;
-  d.t = p.value;
+  d.t = p.formatted;
   return null;
 }
 
 /* ---------- QR 렌더 ---------- */
 async function render(d) {
+  d = {
+    n: d.n || '', t: Core.formatPhone(d.t || ''), o: d.o || '', ti: d.ti || '',
+    m: d.m || '', a: d.a || ''
+  };
   var vcard = Core.buildVCard(d);
   var dataUrl = await QRCode.toDataURL(vcard, { errorCorrectionLevel: 'M', margin: 4, width: 520 });
 
@@ -733,9 +765,9 @@ function saveRecent(list) {
 function upsertRecent(d, replaceKey) {
   var list = loadRecent();
   if (replaceKey) {
-    list = list.filter(function (x) { return !(x.n === replaceKey.n && x.t === replaceKey.t); });
+    list = list.filter(function (x) { return !(x.n === replaceKey.n && samePhone(x.t, replaceKey.t)); });
   }
-  list = list.filter(function (x) { return !(x.n === d.n && x.t === d.t); });
+  list = list.filter(function (x) { return !(x.n === d.n && samePhone(x.t, d.t)); });
   list.unshift({ n: d.n, t: d.t, o: d.o || '', ti: d.ti || '', m: d.m || '', a: d.a || '', ts: Date.now() });
   saveRecent(list);
   renderRecent();
@@ -744,7 +776,7 @@ function upsertRecent(d, replaceKey) {
 function remember(d) { upsertRecent(d, null); }
 
 function removeCard(item) {
-  var list = loadRecent().filter(function (x) { return !(x.n === item.n && x.t === item.t); });
+  var list = loadRecent().filter(function (x) { return !(x.n === item.n && samePhone(x.t, item.t)); });
   saveRecent(list);
   var wasPinned = isPinned(item);
   if (wasPinned) savePin(null);          // 지운 명함이 고정본이면 함께 해제

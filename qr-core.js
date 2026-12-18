@@ -30,24 +30,84 @@
   }
 
   /* =====================================================================
-   * 2. 휴대폰 번호
+   * 2. 전화번호 — 입력 중 하이픈 자동 표시, 저장·표시는 010-1234-5678 형식
    * =================================================================== */
+  var MOBILE_PREFIXES = { '010': 1, '011': 1, '016': 1, '017': 1, '018': 1, '019': 1, '070': 1 };
+  var MAX_PHONE_DIGITS = 11;
+
+  /* 숫자만 남기고 +82 국가번호를 0으로 바꿉니다. 비어 있으면 빈 문자열. */
+  function phoneDigits(raw) {
+    var trimmed = String(raw == null ? '' : raw).trim();
+    if (!trimmed) return '';
+    var d = trimmed.replace(/\D/g, '');
+    if (!d) return '';
+    if (trimmed.charAt(0) === '+' && d.slice(0, 2) === '82') {
+      var rest = d.slice(2);
+      d = rest.charAt(0) === '0' ? rest : '0' + rest;      // +82 10 1234 5678 → 01012345678
+    }
+    return d;
+  }
+
   function normalizePhone(input) {
     var raw = String(input == null ? '' : input).trim();
     if (!raw) return { error: '휴대폰 번호를 입력해 주세요.' };
-    var d = raw.replace(/[^\d+]/g, '').replace(/^\+/, '');
-    if (/^82\d{9,10}$/.test(d)) d = '0' + d.slice(2);      // +82 10 1234 5678 → 01012345678
-    if (!/^0\d{9,10}$/.test(d)) {
+    var d = phoneDigits(raw);
+    // 010·02·031 등 국내 번호(9~11자리) 또는 1588-1234 같은 대표번호(8자리)
+    if (!/^0\d{8,10}$/.test(d) && !/^1\d{7}$/.test(d)) {
       return { error: '휴대폰 번호 형식이 올바르지 않습니다. 예: 010-2345-6789' };
     }
-    return { value: d };
+    return { value: d, formatted: formatPhone(d) };
   }
 
+  /* 보기 좋게 하이픈을 넣습니다. (010-1234-5678, 02-1234-5678, 031-123-4567, 1588-1234 …) */
   function formatPhone(p) {
     var d = String(p == null ? '' : p).replace(/\D/g, '');
+    if (!d) return '';
     if (d.length === 11) return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+    if (d.length === 10 && d.slice(0, 2) === '02') return d.slice(0, 2) + '-' + d.slice(2, 6) + '-' + d.slice(6);
     if (d.length === 10) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
+    if (d.length === 9 && d.slice(0, 2) === '02') return d.slice(0, 2) + '-' + d.slice(2, 5) + '-' + d.slice(5);
+    if (d.length === 9) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
+    if (d.length === 8) return d.slice(0, 4) + '-' + d.slice(4);
     return d;
+  }
+
+  /* 입력 중인 번호에 단계별로 하이픈을 넣습니다.
+     010 → 010 / 0101 → 010-1 / 0101234 → 010-1234 / 01012345678 → 010-1234-5678
+     02 → 02 / 0212345678 → 02-1234-5678 · 0311234567 → 031-123-4567 · 15881234 → 1588-1234 */
+  function formatPhoneLive(raw) {
+    var s = String(raw == null ? '' : raw);
+    var plus = /^\s*\+/.test(s);
+    if (plus) {
+      // 국가번호(+82)를 치는 도중에는 그대로 두어야 +가 사라지지 않습니다.
+      var pd = s.replace(/\D/g, '');
+      if (!pd) return '+';
+      if (pd === '8' || pd === '82') return '+' + pd;
+    }
+    var normalized = plus ? phoneDigits(s) : s.replace(/\D/g, '');
+    var d = normalized.slice(0, MAX_PHONE_DIGITS);
+    if (!d) return s.trim() === '+' ? '+' : '';
+    // 1588-1234 같은 대표번호 → 4-4
+    if (d.charAt(0) !== '0') {
+      return d.length <= 4 ? d : d.slice(0, 4) + '-' + d.slice(4);
+    }
+    // 서울 02 → 2-4-4
+    if (d.slice(0, 2) === '02') {
+      if (d.length <= 2) return d;
+      if (d.length <= 6) return d.slice(0, 2) + '-' + d.slice(2);
+      return d.slice(0, 2) + '-' + d.slice(2, 6) + '-' + d.slice(6);
+    }
+    // 휴대폰·070 또는 11자리 → 3-4-4
+    var mobile = d.length >= 3 && !!MOBILE_PREFIXES[d.slice(0, 3)];
+    if (mobile || d.length === 11) {
+      if (d.length <= 3) return d;
+      if (d.length <= 7) return d.slice(0, 3) + '-' + d.slice(3);
+      return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+    }
+    // 031·051 같은 지역번호 → 3-3-4
+    if (d.length <= 3) return d;
+    if (d.length <= 6) return d.slice(0, 3) + '-' + d.slice(3);
+    return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
   }
 
   /* =====================================================================
@@ -65,7 +125,7 @@
   function buildVCard(d) {
     d = d || {};
     var name = String(d.n || '').replace(/[\r\n]+/g, ' ').trim();
-    var phone = String(d.t || '').replace(/[\r\n]+/g, '').trim();
+    var phone = formatPhone(String(d.t || '').replace(/[\r\n]+/g, '').trim());
     var out = [
       'BEGIN:VCARD',
       'VERSION:3.0',
@@ -96,7 +156,8 @@
    *    v1 : "1.<vCard b64u>.<이름 b64u>.<번호 b64u>"      (구형 긴 링크)
    * =================================================================== */
   function encodePayload(d) {
-    var o = { v: 2, n: String(d.n || ''), t: String(d.t || '') };
+    // 기존 웹(share.html)·구버전 캐시와도 호환되도록 공유 링크에는 숫자만 담습니다.
+    var o = { v: 2, n: String(d.n || ''), t: phoneDigits(d.t) };
     if (d.o) o.o = String(d.o);
     if (d.ti) o.ti = String(d.ti);
     if (d.m) o.m = String(d.m);
@@ -651,8 +712,10 @@
   global.Core = {
     b64uEncode: b64uEncode,
     b64uDecode: b64uDecode,
+    phoneDigits: phoneDigits,
     normalizePhone: normalizePhone,
     formatPhone: formatPhone,
+    formatPhoneLive: formatPhoneLive,
     buildVCard: buildVCard,
     encodePayload: encodePayload,
     decodePayload: decodePayload,
